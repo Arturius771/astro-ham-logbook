@@ -5,11 +5,16 @@ import { formatHours } from '../lib/format';
 import { LAYERS, useUi } from '../state/ui';
 import { GlobeScene } from '../scene/GlobeScene';
 import { useSceneTime } from './useNow';
+import { ObjectPanel } from './ObjectPanel';
+import { btn } from './styles';
 
 function LayerPanel() {
-  const { layers, toggleLayer } = useUi();
+  const { layers, toggleLayer, setForm } = useUi();
   return (
     <aside className="w-52 shrink-0 border-r border-border bg-panel p-3 text-sm" aria-label="Layers">
+      <button className={`${btn} mb-3 w-full`} onClick={() => setForm({ mode: 'new' })}>
+        New observation
+      </button>
       <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Layers</h2>
       <ul className="flex flex-col gap-1">
         {LAYERS.map((l) => (
@@ -42,6 +47,7 @@ function SiderealReadout() {
 }
 
 export function GlobeView() {
+  const selected = useUi((s) => s.selectedObjectId);
   return (
     <div className="flex min-h-0 flex-1">
       <LayerPanel />
@@ -49,6 +55,11 @@ export function GlobeView() {
         <GlobeScene />
         <SiderealReadout />
       </div>
+      {selected && (
+        <aside className="w-[38rem] max-w-[50%] shrink-0 overflow-auto border-l border-border bg-panel p-4">
+          <ObjectPanel objectId={selected} />
+        </aside>
+      )}
     </div>
   );
 }

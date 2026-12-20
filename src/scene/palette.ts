@@ -13,6 +13,9 @@ const KEYS = [
   'graticule',
   'terminator',
   'site',
+  'obs',
+  'estimate',
+  'track',
 ] as const;
 
 export type Palette = Record<(typeof KEYS)[number], string>;

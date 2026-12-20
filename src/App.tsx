@@ -2,13 +2,26 @@ import { useEffect } from 'react';
 import { useUi } from './state/ui';
 import { Header } from './ui/Header';
 import { GlobeView } from './ui/GlobeView';
+import { ObjectsView } from './ui/ObjectsView';
 import { SettingsView } from './ui/SettingsView';
+import { ObservationDialog } from './ui/ObservationForm';
 
 function isTyping(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   if (target instanceof HTMLInputElement)
     return !['checkbox', 'radio', 'range', 'button'].includes(target.type);
   return target.isContentEditable || ['TEXTAREA', 'SELECT'].includes(target.tagName);
+}
+
+/** Night-mode photo filter: luminance into the red channel only. */
+function NightPhotoFilter() {
+  return (
+    <svg width="0" height="0" className="absolute" aria-hidden>
+      <filter id="night-photo" colorInterpolationFilters="sRGB">
+        <feColorMatrix type="matrix" values="0.3 0.59 0.11 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" />
+      </filter>
+    </svg>
+  );
 }
 
 export function App() {
@@ -27,8 +40,10 @@ export function App() {
 
   return (
     <div className="flex h-full flex-col font-sans">
+      <NightPhotoFilter />
       <Header />
-      {view === 'globe' ? <GlobeView /> : <SettingsView />}
+      {view === 'globe' ? <GlobeView /> : view === 'objects' ? <ObjectsView /> : <SettingsView />}
+      <ObservationDialog />
     </div>
   );
 }

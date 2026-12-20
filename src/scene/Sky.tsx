@@ -6,6 +6,7 @@ import { WORLD_TO_THREE_ROTATION, type Vec3 } from '../lib/frames';
 import { useUi } from '../state/ui';
 import { meridian, parallel, polylinesGeometry } from './geometry';
 import type { Palette } from './palette';
+import { Markers } from './Markers';
 
 /** Radius of the sky sphere. Only direction matters: it is centred on the camera and drawn first. */
 const SKY_R = 100;
@@ -57,6 +58,7 @@ export function Sky({ palette }: { palette: Palette }) {
             <lineBasicMaterial color={palette.ecliptic} {...skyMaterialProps} />
           </lineSegments>
         )}
+        <Markers palette={palette} />
       </group>
     </group>
   );

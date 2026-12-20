@@ -1,5 +1,15 @@
 # Changelog
 
+## M2 — Objects, observations, photos and backup
+
+- Objects: Fixed, Moving, Satellite and Transient classes; Objects page with name search and class filter; header search by name.
+- Observation form: pick or create an object inline; UTC time to the second (milliseconds for satellites); site; RA/Dec in hh:mm:ss, decimal hours, degrees or ±dd:mm:ss; J2000 or of-date (converted with astronomy-engine); uncertainty defaulting to the last value used with the same method; method, instrument, conditions, notes, photos, include toggle. Raw text and J2000 values are both stored.
+- Object panel: notes, estimate (Fixed), history with expand, edit, delete, include toggle and offset from estimate, gallery with a lightbox (arrow keys).
+- Estimate maths: 1/σ² weighted unit-vector mean, uncertainty = max(1/√Σw, weighted RMS); Vincenty separation; outlier flag (> 3σ from the estimate made without it), never auto-excluded.
+- Globe: observation dots, estimate rings and great-circle tracks for Moving objects, with layer toggles; clicking a marker selects it and sets the scene clock. Previous/next observation buttons work.
+- Photos: original plus ~320 px thumbnail, optional caption; red-only and dimmed in night mode. Settings shows storage used and warns above 80% of the quota.
+- Backup: Settings → Export backup (.zip with data.json, photos/, files/); Import backup with merge (newest `updatedAt` wins) or replace; reminder when the last export is over 30 days old. Dexie schema version 2.
+
 ## M1 — Globe, time and delivery setup
 
 - Project setup: React, TypeScript (strict), Vite, Tailwind, PWA manifest and service worker under the Pages sub-path.

@@ -1,6 +1,9 @@
 import { SPEEDS, useClock, type Speed } from '../state/clock';
 import { formatLocal, formatUtc } from '../lib/format';
 import { useSceneTime } from './useNow';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../db/db';
+import { useUi } from '../state/ui';
 
 /** "YYYY-MM-DDTHH:MM:SS" in UTC, the value format of a datetime-local input. */
 function toInputValue(d: Date): string {
@@ -12,6 +15,20 @@ const btn = 'rounded border border-border px-2 py-0.5 text-sm hover:border-accen
 export function SceneClock() {
   const { playing, speed, setTime, now, setPlaying, setSpeed } = useClock();
   const time = useSceneTime();
+  const selectObservation = useUi((s) => s.selectObservation);
+  const selectedId = useUi((s) => s.selectedObservationId);
+  const observations = useLiveQuery(() => db.observations.orderBy('time').toArray(), []);
+  // Step from the selected observation; with none selected, from the scene time.
+  const selected = observations?.find((o) => o.id === selectedId);
+  const t = selected ? Date.parse(selected.time) : time.getTime();
+  const prev = observations && [...observations].reverse().find((o) => Date.parse(o.time) < t);
+  const next = observations?.find((o) => Date.parse(o.time) > t);
+  const jump = (o: { id: string; objectId: string; time: string } | undefined) => {
+    if (!o) return;
+    setPlaying(false);
+    setTime(Date.parse(o.time));
+    selectObservation(o.objectId, o.id);
+  };
 
   return (
     <div className="flex flex-wrap items-center gap-2" aria-label="Scene clock">
@@ -51,10 +68,22 @@ export function SceneClock() {
           </option>
         ))}
       </select>
-      <button className={btn} disabled title="No observations">
+      <button
+        className={btn}
+        disabled={!prev}
+        onClick={() => jump(prev)}
+        title="Previous observation"
+        aria-label="Previous observation"
+      >
         ◀ Obs
       </button>
-      <button className={btn} disabled title="No observations">
+      <button
+        className={btn}
+        disabled={!next}
+        onClick={() => jump(next)}
+        title="Next observation"
+        aria-label="Next observation"
+      >
         Obs ▶
       </button>
     </div>
