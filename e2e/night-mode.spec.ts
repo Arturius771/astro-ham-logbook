@@ -43,6 +43,21 @@ test.describe('night mode', () => {
       uncertainty: '60',
     });
     await logObservation(page, { object: 'Track N', time: at(0.5), ra: '06:00:00', dec: '+20:00:00' });
+    // A linked star, so the Reveal card, overlay, convergence chart and skill dashboard have content.
+    await page.getByLabel('Search', { exact: true }).fill('Vega');
+    await page
+      .getByRole('listbox', { name: 'Search results' })
+      .getByRole('button', { name: /^Vega/ })
+      .click();
+    await logObservation(page, {
+      object: 'Vega',
+      time: at(0.2),
+      ra: '18:37:30',
+      dec: '+38:40:00',
+      uncertainty: '20',
+      prefilled: true,
+    });
+    await logObservation(page, { object: 'Vega', time: at(0.1), ra: '18:36:00', dec: '+38:50:00' });
     await page.getByRole('button', { name: 'Settings' }).click();
 
     await page.keyboard.press('r');
@@ -78,11 +93,39 @@ test.describe('night mode', () => {
     expect(obsForm.sample, 'Observation form').toEqual([]);
     await page.getByRole('button', { name: 'Cancel' }).click();
 
+    await page.getByRole('button', { name: 'Vega' }).click();
+    await expect(page.getByTestId('convergence-chart')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Reveal' })).toBeVisible();
+    await page.mouse.move(0, 0);
+    const reveal = await nonRedPixels(page);
+    expect(reveal.sample, 'Reveal card and convergence chart').toEqual([]);
+
+    await page.getByRole('button', { name: 'Skill' }).click();
+    await expect(page.getByTestId('error-chart')).toBeVisible();
+    await page.mouse.move(0, 0);
+    const skill = await nonRedPixels(page);
+    expect(skill.sample, 'Skill').toEqual([]);
+
+    await page.getByRole('button', { name: 'Settings' }).click();
+    await page.getByRole('button', { name: 'About' }).click();
+    await page.mouse.move(0, 0);
+    const about = await nonRedPixels(page);
+    expect(about.sample, 'About').toEqual([]);
+
     await page.getByRole('button', { name: 'Globe' }).click();
     await expect(page.getByTestId('lst')).toContainText('Home');
+    await expect(page.getByTestId('connector-label')).toHaveCount(1);
     await page.waitForTimeout(1000);
     const globe = await nonRedPixels(page);
     expect(globe.sample, 'Globe').toEqual([]);
+
+    // Planning mode: band, note, full catalogue sky and bodies.
+    await page.keyboard.press('p');
+    await expect(page.getByTestId('planning-note')).toBeVisible();
+    await expect(page.getByTestId('body-label')).toHaveCount(9);
+    await page.waitForTimeout(1000);
+    const planning = await nonRedPixels(page);
+    expect(planning.sample, 'Globe in Planning mode').toEqual([]);
   });
 
   test('mode and brightness persist with no flash on load', async ({ page }) => {

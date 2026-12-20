@@ -70,13 +70,17 @@ export interface ObsInput {
   method?: string;
   uncertainty?: string;
   photos?: string[];
+  /** The form is already open with the object prefilled (from search). */
+  prefilled?: boolean;
 }
 
 /** Open the observation form from the Objects view and save one observation. */
 export async function logObservation(page: Page, o: ObsInput): Promise<void> {
-  await page.getByRole('button', { name: 'New observation' }).first().click();
+  if (!o.prefilled) await page.getByRole('button', { name: 'New observation' }).first().click();
   const form = page.getByRole('form', { name: 'Observation' });
-  if (o.newClass) {
+  if (o.prefilled) {
+    // Object already chosen.
+  } else if (o.newClass) {
     await form.getByLabel('Object').selectOption({ label: 'New object…' });
     await form.getByLabel('Name').fill(o.object);
     await form.getByLabel('Class').selectOption({ label: o.newClass });

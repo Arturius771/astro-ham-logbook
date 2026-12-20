@@ -9,7 +9,7 @@ import { HeaderSearch } from './HeaderSearch';
 const NAV: { label: string; view?: View }[] = [
   { label: 'Globe', view: 'globe' },
   { label: 'Objects', view: 'objects' },
-  { label: 'Skill' },
+  { label: 'Skill', view: 'skill' },
   { label: 'Satellites' },
   { label: 'Radio' },
   { label: 'Settings', view: 'settings' },
@@ -114,5 +114,25 @@ export function Header() {
       </div>
       <SceneClock />
     </header>
+  );
+}
+
+/** Slim band under the header while Planning mode is on; the first time, with a one-line note. */
+export function PlanningBand() {
+  const planning = useUi((s) => s.planning);
+  const note = useUi((s) => s.planningNote);
+  if (!planning) return null;
+  return (
+    <div
+      role="status"
+      className="flex flex-wrap gap-x-4 border-b border-accent bg-accent/10 px-3 py-0.5 text-sm text-accent"
+    >
+      <span>Planning mode — reference data visible</span>
+      {note && (
+        <span className="text-muted" data-testid="planning-note">
+          It shows the answers. Entries saved while it’s on don’t count toward skill stats.
+        </span>
+      )}
+    </div>
   );
 }

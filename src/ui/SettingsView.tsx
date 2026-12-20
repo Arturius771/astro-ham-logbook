@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Site } from '../db/db';
 import { deleteSite, saveSite, validateSite, type SiteInput } from '../db/sites';
 import { toMaidenhead } from '../lib/maidenhead';
+import { useUi } from '../state/ui';
 import { BackupSettings, StorageUsage } from './BackupSettings';
 
 const input = 'rounded border border-border bg-input px-2 py-1 text-sm text-text';
@@ -153,9 +154,15 @@ function SiteRow({ site }: { site: Site }) {
 export function SettingsView() {
   const sites = useLiveQuery(() => db.sites.orderBy('name').toArray(), []);
   const [adding, setAdding] = useState(false);
+  const setView = useUi((s) => s.setView);
   return (
     <main className="flex-1 overflow-auto p-4">
-      <h2 className="mb-3 text-lg font-semibold">Settings</h2>
+      <div className="mb-3 flex items-center gap-3">
+        <h2 className="text-lg font-semibold">Settings</h2>
+        <button className={btn} onClick={() => setView('about')}>
+          About
+        </button>
+      </div>
       <section aria-labelledby="sites-heading" className="flex flex-col gap-3">
         <div className="flex items-center gap-3">
           <h3 id="sites-heading" className="font-semibold">

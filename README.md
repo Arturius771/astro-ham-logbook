@@ -21,6 +21,8 @@ It runs in the browser, works offline and keeps all data on your device.
 
 Other scripts: `npm test` (unit), `npm run test:e2e` (Playwright), `npm run lint`, `npm run format`, `npm run build`, `npm run preview`, `npm run data:build`.
 
+`npm run data:build` downloads the HYG and OpenNGC sources (pinned commits, cached in `scripts/.cache/`) and rewrites `public/data/stars.json` and `public/data/dso.json`. The generated files are committed, so this is only needed to change the reference data. They are CC BY-SA 4.0; see `public/data/LICENSE.md` and the About page.
+
 ## Deploying
 
 Push to `main`. The Deploy workflow tests, builds and publishes to GitHub Pages.
@@ -33,6 +35,6 @@ One-time step: repo **Settings → Pages → Source: GitHub Actions**.
 | --- | ----------------------------------------------------------------------------------------------- | ------ |
 | M1  | Delivery setup, scene, frames, time control, stylised Earth, night mode, Planning toggle, sites | Done   |
 | M2  | Objects, observations, photos, estimates, tracks, backup                                        | Done   |
-| M3  | Reference data, reveal rules, overlay, Planning mode, skill dashboard                           | —      |
+| M3  | Reference data, reveal rules, overlay, Planning mode, skill dashboard                           | Done   |
 | M4  | Satellites: orbit solutions, TLE comparison, orbit drawing, evolution                           | —      |
 | M5  | Ham radio: contacts, ADIF, downlinks, offline install                                           | —      |

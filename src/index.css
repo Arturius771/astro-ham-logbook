@@ -28,6 +28,11 @@
   --estimate: #5cc8ff;
   --track: #c792ff;
   --outlier: #ffb020;
+  --ref: #8fa3ba;
+  --connector: #6d8099;
+  --catalogue: #5d6c80;
+  --dso: #4f7a6a;
+  --body: #c8a868;
 
   --night-brightness: 1;
   color-scheme: dark;
@@ -59,6 +64,11 @@
   --estimate: #d00000;
   --track: #900000;
   --outlier: #ff0000;
+  --ref: #900000;
+  --connector: #700000;
+  --catalogue: #600000;
+  --dso: #4a0000;
+  --body: #b00000;
 }
 
 @theme inline {

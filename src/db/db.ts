@@ -26,6 +26,8 @@ export interface SkyObject {
   id: string;
   name: string;
   cls: ObjectClass;
+  /** Linked reference entry (see lib/reference.ts), or null. */
+  refKey: string | null;
   notes: string;
   createdAt: string;
   updatedAt: string;
@@ -74,6 +76,10 @@ export interface Observation {
   notes: string;
   includeInEstimate: boolean;
   loggedInPlanningMode: boolean;
+  /** When the reference comparison was first shown for this observation, or null. */
+  revealedAt: string | null;
+  /** Set when the position, time, uncertainty, method or object was edited after the reveal. */
+  editedAfterReveal: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -93,7 +99,7 @@ export interface Photo {
 }
 
 export const DB_NAME = 'astro-ham-logbook';
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export class LogbookDb extends Dexie {
   sites!: EntityTable<Site, 'id'>;
@@ -112,6 +118,23 @@ export class LogbookDb extends Dexie {
       observations: 'id, objectId, time, method, siteId',
       photos: 'id, observationId, objectId',
     });
+    this.version(3)
+      .stores({ objects: 'id, name, cls, refKey' })
+      .upgrade(async (tx) => {
+        await tx
+          .table('objects')
+          .toCollection()
+          .modify((o) => {
+            o.refKey ??= null;
+          });
+        await tx
+          .table('observations')
+          .toCollection()
+          .modify((o) => {
+            o.revealedAt ??= null;
+            o.editedAfterReveal ??= false;
+          });
+      });
   }
 }
 

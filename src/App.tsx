@@ -1,6 +1,9 @@
 import { useEffect } from 'react';
 import { useUi } from './state/ui';
-import { Header } from './ui/Header';
+import { Header, PlanningBand } from './ui/Header';
+import { SkillView } from './ui/SkillView';
+import { AboutView } from './ui/AboutView';
+import { RevealCard } from './ui/RevealCard';
 import { GlobeView } from './ui/GlobeView';
 import { ObjectsView } from './ui/ObjectsView';
 import { SettingsView } from './ui/SettingsView';
@@ -42,8 +45,20 @@ export function App() {
     <div className="flex h-full flex-col font-sans">
       <NightPhotoFilter />
       <Header />
-      {view === 'globe' ? <GlobeView /> : view === 'objects' ? <ObjectsView /> : <SettingsView />}
+      <PlanningBand />
+      {view === 'globe' ? (
+        <GlobeView />
+      ) : view === 'objects' ? (
+        <ObjectsView />
+      ) : view === 'skill' ? (
+        <SkillView />
+      ) : view === 'about' ? (
+        <AboutView />
+      ) : (
+        <SettingsView />
+      )}
       <ObservationDialog />
+      <RevealCard />
     </div>
   );
 }

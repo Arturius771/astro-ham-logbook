@@ -5,3 +5,4 @@ test-results
 playwright-report
 SPEC.md
 CLAUDE.md
+public/data
