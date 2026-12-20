@@ -5,6 +5,25 @@ import { deleteSite, saveSite, validateSite, type SiteInput } from '../db/sites'
 import { toMaidenhead } from '../lib/maidenhead';
 import { useUi } from '../state/ui';
 import { BackupSettings, StorageUsage } from './BackupSettings';
+import { setStationCall, stationCall } from '../db/radio';
+
+/** Station callsign, written as STATION_CALLSIGN in ADIF exports (MY_GRIDSQUARE comes from each contact's site). */
+function StationCall() {
+  const [call, setCall] = useState(stationCall);
+  return (
+    <label className="flex flex-col gap-1 text-xs text-muted">
+      Station callsign (ADIF export)
+      <input
+        className={`${input} w-40 font-mono uppercase`}
+        value={call}
+        onChange={(e) => {
+          setCall(e.target.value.toUpperCase());
+          setStationCall(e.target.value);
+        }}
+      />
+    </label>
+  );
+}
 
 const input = 'rounded border border-border bg-input px-2 py-1 text-sm text-text';
 const btn = 'rounded border border-border px-2 py-1 text-sm hover:border-accent';
@@ -197,6 +216,12 @@ export function SettingsView() {
         ) : (
           !adding && <p className="text-sm text-muted">No sites.</p>
         )}
+      </section>
+      <section aria-labelledby="station-heading" className="mt-6 flex flex-col gap-2">
+        <h3 id="station-heading" className="font-semibold">
+          Station
+        </h3>
+        <StationCall />
       </section>
       <section aria-labelledby="backup-heading" className="mt-6 flex flex-col gap-3">
         <h3 id="backup-heading" className="font-semibold">

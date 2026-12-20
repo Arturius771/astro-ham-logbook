@@ -170,8 +170,91 @@ export interface Tle {
   updatedAt: string;
 }
 
+export type QsoModeValue = 'SSB' | 'CW' | 'FM' | 'AM' | 'FT8' | 'FT4' | 'RTTY' | 'PSK31' | 'other';
+
+/** One ham radio contact (SPEC §9.1). Fields map one-to-one to ADIF (lib/adif.ts). */
+export interface Contact {
+  id: string;
+  /** Upper-cased. */
+  call: string;
+  /** UTC ISO 8601, to the second. */
+  timeOn: string;
+  /** MHz, or null for an imported row that only had BAND. */
+  freq: number | null;
+  /** Derived from freq; kept as given for imported rows. */
+  band: string;
+  mode: QsoModeValue;
+  /** Mode text when mode is "other". */
+  modeOther: string;
+  rstSent: string;
+  rstRcvd: string;
+  /** Their Maidenhead locator as given, or "". */
+  grid: string;
+  /** Their position when given as lat/lon (or picked on the globe), else null. */
+  lat: number | null;
+  lon: number | null;
+  name: string;
+  qth: string;
+  /** My site, or null for imported rows when there was no default site. */
+  siteId: string | null;
+  /** Watts, or null. */
+  power: number | null;
+  /** ADIF PROP_MODE code, or "". */
+  prop: string;
+  /** Satellite-class object when propagation is "SAT". */
+  satId: string | null;
+  /** SAT_NAME as given (kept for ADIF export when no object is linked). */
+  satName: string;
+  notes: string;
+  /** ADIF QSL_SENT / QSL_RCVD value (Y, N, R, Q, I) or "". */
+  qslSent: string;
+  qslRcvd: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type DownlinkMode = 'telemetry' | 'packet' | 'cw-beacon' | 'voice' | 'sstv' | 'imagery' | 'other';
+
+/** One reception of a satellite's transmission (SPEC §9.3). */
+export interface Downlink {
+  id: string;
+  /** Satellite-class object. */
+  objectId: string;
+  /** UTC ISO 8601. */
+  aos: string;
+  los: string | null;
+  siteId: string;
+  freq: number;
+  mode: DownlinkMode;
+  modeOther: string;
+  equipment: string;
+  snr: number | null;
+  /** Degrees. */
+  maxEl: number | null;
+  notes: string;
+  orbitId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** A file attached to a contact (photos) or a downlink (images, text/CSV, audio). */
+export interface Attachment {
+  id: string;
+  ownerKind: 'contact' | 'downlink';
+  ownerId: string;
+  fileName: string;
+  type: string;
+  size: number;
+  blob: Blob;
+  /** JPEG thumbnail for images, else null. */
+  thumb: Blob | null;
+  caption: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export const DB_NAME = 'astro-ham-logbook';
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 export class LogbookDb extends Dexie {
   sites!: EntityTable<Site, 'id'>;
@@ -180,6 +263,9 @@ export class LogbookDb extends Dexie {
   photos!: EntityTable<Photo, 'id'>;
   orbits!: EntityTable<OrbitSolution, 'id'>;
   tles!: EntityTable<Tle, 'id'>;
+  contacts!: EntityTable<Contact, 'id'>;
+  downlinks!: EntityTable<Downlink, 'id'>;
+  attachments!: EntityTable<Attachment, 'id'>;
 
   constructor() {
     super(DB_NAME);
@@ -219,6 +305,11 @@ export class LogbookDb extends Dexie {
             o.status ??= { ...DEFAULT_STATUS };
           });
       });
+    this.version(5).stores({
+      contacts: 'id, call, timeOn, band, mode, satId',
+      downlinks: 'id, objectId, aos',
+      attachments: 'id, ownerId',
+    });
   }
 }
 

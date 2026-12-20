@@ -86,7 +86,30 @@ export async function updateObjectNotes(id: string, notes: string): Promise<void
 }
 
 export async function deleteObject(id: string): Promise<void> {
-  await db.transaction('rw', [db.objects, db.observations, db.photos, db.orbits, db.tles], async () => {
+  const tables = [
+    db.objects,
+    db.observations,
+    db.photos,
+    db.orbits,
+    db.tles,
+    db.downlinks,
+    db.attachments,
+    db.contacts,
+  ];
+  await db.transaction('rw', tables, async () => {
+    const obj = await db.objects.get(id);
+    // Downlinks belong to the satellite; contacts made via it keep the satellite's name.
+    const downlinkIds = (await db.downlinks.where('objectId').equals(id).primaryKeys()) as string[];
+    await db.attachments.where('ownerId').anyOf(downlinkIds).delete();
+    await db.downlinks.bulkDelete(downlinkIds);
+    await db.contacts
+      .where('satId')
+      .equals(id)
+      .modify((c) => {
+        c.satId = null;
+        c.satName ||= obj?.name ?? '';
+        c.updatedAt = new Date().toISOString();
+      });
     await db.orbits.where('objectId').equals(id).delete();
     await db.tles.where('objectId').equals(id).delete();
     await db.photos.where('objectId').equals(id).delete();

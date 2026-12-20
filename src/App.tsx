@@ -11,6 +11,9 @@ import { ObservationDialog } from './ui/ObservationForm';
 import { OrbitDialog } from './ui/OrbitForm';
 import { OrbitRevealCard } from './ui/satellite';
 import { SatellitesView } from './ui/SatellitesView';
+import { RadioView } from './ui/RadioView';
+import { ContactDialog, PickingBand } from './ui/ContactForm';
+import { DownlinkDialog } from './ui/DownlinkForm';
 
 function isTyping(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -49,6 +52,7 @@ export function App() {
       <NightPhotoFilter />
       <Header />
       <PlanningBand />
+      <PickingBand />
       {view === 'globe' ? (
         <GlobeView />
       ) : view === 'objects' ? (
@@ -57,6 +61,8 @@ export function App() {
         <SkillView />
       ) : view === 'satellites' ? (
         <SatellitesView />
+      ) : view === 'radio' ? (
+        <RadioView />
       ) : view === 'about' ? (
         <AboutView />
       ) : (
@@ -66,6 +72,8 @@ export function App() {
       <RevealCard />
       <OrbitDialog />
       <OrbitRevealCard />
+      <ContactDialog />
+      <DownlinkDialog />
     </div>
   );
 }

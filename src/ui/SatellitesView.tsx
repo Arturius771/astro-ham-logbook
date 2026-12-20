@@ -13,9 +13,10 @@ export function SatellitesView() {
   const objects = useLiveQuery(() => db.objects.where('cls').equals('satellite').sortBy('name'), []);
   const orbits = useLiveQuery(() => db.orbits.toArray(), []);
   const tles = useLiveQuery(() => db.tles.toArray(), []);
+  const downlinks = useLiveQuery(() => db.downlinks.toArray(), []);
 
   const rows = useMemo(() => {
-    if (!objects || !orbits || !tles) return [];
+    if (!objects || !orbits || !tles || !downlinks) return [];
     const tlesBy = new Map<string, Tle[]>();
     for (const t of tles) tlesBy.set(t.objectId, [...(tlesBy.get(t.objectId) ?? []), t]);
     return objects.map((o) => {
@@ -27,9 +28,10 @@ export function SatellitesView() {
         first: sols[0]?.epoch,
         last: sols.at(-1)?.epoch,
         best: drs.length ? Math.min(...drs) : null,
+        downlinks: downlinks.filter((d) => d.objectId === o.id).length,
       };
     });
-  }, [objects, orbits, tles]);
+  }, [objects, orbits, tles, downlinks]);
 
   return (
     <main className="flex min-h-0 flex-1">
@@ -52,6 +54,7 @@ export function SatellitesView() {
                 <th className="pr-3 font-normal">First capture</th>
                 <th className="pr-3 font-normal">Last capture</th>
                 <th className="pr-3 font-normal">Best |Δr|</th>
+                <th className="pr-3 font-normal">Downlinks</th>
               </tr>
             </thead>
             <tbody>
@@ -76,6 +79,9 @@ export function SatellitesView() {
                   <td className="pr-3">{r.first ? <EpochTime iso={r.first} /> : '—'}</td>
                   <td className="pr-3">{r.last ? <EpochTime iso={r.last} /> : '—'}</td>
                   <td className="pr-3 font-mono">{r.best === null ? '—' : `${r.best.toFixed(3)} km`}</td>
+                  <td className="pr-3 font-mono" data-testid="downlink-count">
+                    {r.downlinks}
+                  </td>
                 </tr>
               ))}
             </tbody>

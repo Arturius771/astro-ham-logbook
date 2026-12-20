@@ -9,9 +9,10 @@ import { ObjectPanel } from './ObjectPanel';
 import { btn } from './styles';
 import { formatDuration } from '../lib/orbit';
 import { fmtEpoch } from './satellite';
+import { ContactPanel } from './radio';
 
 function LayerPanel() {
-  const { layers, toggleLayer, setForm, setOrbitForm } = useUi();
+  const { layers, toggleLayer, setForm, setOrbitForm, setContactForm } = useUi();
   return (
     <aside className="w-52 shrink-0 border-r border-border bg-panel p-3 text-sm" aria-label="Layers">
       <button className={`${btn} mb-2 w-full`} onClick={() => setForm({ mode: 'new' })}>
@@ -19,6 +20,9 @@ function LayerPanel() {
       </button>
       <button className={`${btn} mb-3 w-full`} onClick={() => setOrbitForm({ mode: 'new' })}>
         New orbit solution
+      </button>
+      <button className={`${btn} mb-3 w-full`} onClick={() => setContactForm({ mode: 'new' })}>
+        New contact
       </button>
       <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Layers</h2>
       <ul className="flex flex-col gap-1">
@@ -75,6 +79,7 @@ function SiderealReadout() {
 
 export function GlobeView() {
   const selected = useUi((s) => s.selectedObjectId);
+  const contact = useUi((s) => s.selectedContactId);
   return (
     <div className="flex min-h-0 flex-1">
       <LayerPanel />
@@ -86,6 +91,11 @@ export function GlobeView() {
       {selected && (
         <aside className="w-[38rem] max-w-[50%] shrink-0 overflow-auto border-l border-border bg-panel p-4">
           <ObjectPanel objectId={selected} />
+        </aside>
+      )}
+      {!selected && contact && (
+        <aside className="w-[28rem] max-w-[40%] shrink-0 overflow-auto border-l border-border bg-panel p-4">
+          <ContactPanel id={contact} />
         </aside>
       )}
     </div>

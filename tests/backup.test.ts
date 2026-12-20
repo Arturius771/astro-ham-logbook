@@ -100,6 +100,81 @@ function records(): BackupRecords {
         updatedAt: t,
       },
     ],
+    contacts: [
+      {
+        id: 'c1',
+        call: 'EI2XYZ',
+        timeOn: '2026-01-01T12:34:56.000Z',
+        freq: 145.825,
+        band: '2m',
+        mode: 'FM',
+        modeOther: '',
+        rstSent: '59',
+        rstRcvd: '57',
+        grid: 'IO63ui',
+        lat: null,
+        lon: null,
+        name: 'Pat',
+        qth: 'Dublin',
+        siteId: 's1',
+        power: 5,
+        prop: 'SAT',
+        satId: 'o1',
+        satName: '',
+        notes: 'via ISS',
+        qslSent: 'Y',
+        qslRcvd: '',
+        createdAt: t,
+        updatedAt: t,
+      },
+    ],
+    downlinks: [
+      {
+        id: 'd1',
+        objectId: 'o1',
+        aos: '2026-01-01T12:00:00.000Z',
+        los: '2026-01-01T12:10:00.000Z',
+        siteId: 's1',
+        freq: 145.8,
+        mode: 'sstv',
+        modeOther: '',
+        equipment: 'RTL-SDR',
+        snr: 12.5,
+        maxEl: 61,
+        notes: '',
+        orbitId: 'r1',
+        createdAt: t,
+        updatedAt: t,
+      },
+    ],
+    attachments: [
+      {
+        id: 'f1',
+        ownerKind: 'downlink',
+        ownerId: 'd1',
+        fileName: 'image.png',
+        type: 'image/png',
+        size: 3,
+        blob: new Blob([new Uint8Array([7, 7, 7])], { type: 'image/png' }),
+        thumb: new Blob([new Uint8Array([1])], { type: 'image/jpeg' }),
+        caption: '',
+        createdAt: t,
+        updatedAt: t,
+      },
+      {
+        id: 'f2',
+        ownerKind: 'downlink',
+        ownerId: 'd1',
+        fileName: 'telemetry.csv',
+        type: 'text/csv',
+        size: 4,
+        blob: new Blob(['a,b\n'], { type: 'text/csv' }),
+        thumb: null,
+        caption: 'frames',
+        createdAt: t,
+        updatedAt: t,
+      },
+    ],
   };
 }
 
@@ -126,6 +201,21 @@ describe('backup', () => {
     expect(new Uint8Array(await blob.arrayBuffer())).toEqual(new Uint8Array(await b0.arrayBuffer()));
     expect(new Uint8Array(await thumb.arrayBuffer())).toEqual(new Uint8Array(await t0.arrayBuffer()));
     expect(blob.type).toBe('image/png');
+
+    expect(back.records.contacts).toEqual(src.contacts);
+    expect(back.records.downlinks).toEqual(src.downlinks);
+    expect(zip.file('files/f2.csv')).not.toBeNull();
+    for (const [i, a] of back.records.attachments.entries()) {
+      const a0 = src.attachments[i];
+      const { blob: ab, thumb: at, ...ar } = a;
+      const { blob: ab0, thumb: at0, ...ar0 } = a0;
+      expect(ar).toEqual(ar0);
+      expect(new Uint8Array(await ab.arrayBuffer())).toEqual(new Uint8Array(await ab0.arrayBuffer()));
+      expect(ab.type).toBe(ab0.type);
+      if (at0)
+        expect(new Uint8Array(await at!.arrayBuffer())).toEqual(new Uint8Array(await at0.arrayBuffer()));
+      else expect(at).toBeNull();
+    }
   });
 
   it('rejects non-backups and newer schemas', async () => {
@@ -156,15 +246,22 @@ describe('backup', () => {
     void _o;
     void _t;
     const old = { ...rest, objects: [oldObj] } as unknown as BackupRecords;
-    const zip = await JSZip.loadAsync(await buildBackup({ ...old, orbits: [], tles: [] }, 3, t));
+    const zip = await JSZip.loadAsync(
+      await buildBackup({ ...old, orbits: [], tles: [], contacts: [], downlinks: [], attachments: [] }, 3, t),
+    );
     const data = JSON.parse(await zip.file('data.json')!.async('string'));
     delete data.orbits;
     delete data.tles;
+    delete data.contacts;
+    delete data.downlinks;
+    delete data.attachments;
     zip.file('data.json', JSON.stringify(data));
     const back = await readBackup(await zip.generateAsync({ type: 'uint8array' }), 4);
     expect(back.records.objects[0].status).toEqual({ state: 'unknown', date: '', note: '' });
     expect(back.records.orbits).toEqual([]);
     expect(back.records.tles).toEqual([]);
+    expect(back.records.contacts).toEqual([]);
+    expect(back.records.attachments).toEqual([]);
   });
 
   it('merges by id, newest updatedAt wins', () => {

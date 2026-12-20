@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { ObjectClass } from '../db/db';
 
-export type View = 'globe' | 'objects' | 'skill' | 'satellites' | 'settings' | 'about';
+export type View = 'globe' | 'objects' | 'skill' | 'satellites' | 'radio' | 'settings' | 'about';
 
 export const LAYERS = [
   { key: 'raDecGrid', label: 'RA/Dec grid' },
@@ -17,6 +17,9 @@ export const LAYERS = [
   { key: 'refOrbits', label: 'Reference orbits' },
   { key: 'archive', label: 'Archive' },
   { key: 'sites', label: 'Sites' },
+  { key: 'qsoPins', label: 'QSO pins' },
+  { key: 'qsoPaths', label: 'QSO paths' },
+  { key: 'grids', label: 'Grids' },
 ] as const;
 
 export type LayerKey = (typeof LAYERS)[number]['key'];
@@ -95,6 +98,14 @@ export interface NewObjectPrefill {
 /** The orbit solution form: closed, or new (optionally for a satellite). */
 export type OrbitFormState = { mode: 'closed' } | { mode: 'new'; objectId?: string };
 
+/** The contact form: closed, new (optionally via a satellite), or editing a contact. */
+export type ContactFormState =
+  { mode: 'closed' } | { mode: 'new'; satId?: string } | { mode: 'edit'; id: string };
+
+/** The downlink form: closed, new (optionally for a satellite), or editing a downlink. */
+export type DownlinkFormState =
+  { mode: 'closed' } | { mode: 'new'; objectId?: string } | { mode: 'edit'; id: string };
+
 /** Evolution view open for a satellite. The highlighted solution is the selected orbit (or the latest). */
 export interface EvolutionState {
   objectId: string;
@@ -118,6 +129,18 @@ interface UiState {
   orbitRevealId: string | null;
   selectedOrbitId: string | null;
   evolution: EvolutionState | null;
+  contactForm: ContactFormState;
+  downlinkForm: DownlinkFormState;
+  selectedContactId: string | null;
+  /** While picking a contact's location on the globe: the view to return to. */
+  picking: { returnTo: View } | null;
+  /** The last point clicked while picking (lat, lon), read by the contact form. */
+  picked: { lat: number; lon: number } | null;
+  setContactForm: (f: ContactFormState) => void;
+  setDownlinkForm: (f: DownlinkFormState) => void;
+  selectContact: (id: string | null) => void;
+  startPicking: () => void;
+  finishPicking: (p: { lat: number; lon: number } | null) => void;
   setOrbitForm: (f: OrbitFormState) => void;
   setOrbitReveal: (id: string | null) => void;
   /** Select an orbit solution (and its satellite). */
@@ -158,15 +181,38 @@ export const useUi = create<UiState>((set, get) => ({
     refOrbits: true,
     archive: false,
     sites: true,
+    qsoPins: true,
+    qsoPaths: false,
+    grids: false,
   },
   orbitForm: { mode: 'closed' },
   orbitRevealId: null,
   selectedOrbitId: null,
   evolution: null,
+  contactForm: { mode: 'closed' },
+  downlinkForm: { mode: 'closed' },
+  selectedContactId: null,
+  picking: null,
+  picked: null,
+  setContactForm: (contactForm) => set({ contactForm, picked: null, picking: null }),
+  setDownlinkForm: (downlinkForm) => set({ downlinkForm }),
+  selectContact: (selectedContactId) =>
+    set(selectedContactId ? { selectedContactId, selectedObjectId: null } : { selectedContactId }),
+  startPicking: () => set({ picking: { returnTo: get().view }, picked: null, view: 'globe' }),
+  finishPicking: (picked) => {
+    const p = get().picking;
+    if (!p) return;
+    set({ picking: null, picked, view: p.returnTo });
+  },
   setOrbitForm: (orbitForm) => set({ orbitForm }),
   setOrbitReveal: (orbitRevealId) => set({ orbitRevealId }),
   selectOrbit: (objectId, orbitId) =>
-    set({ selectedObjectId: objectId, selectedObservationId: null, selectedOrbitId: orbitId }),
+    set({
+      selectedObjectId: objectId,
+      selectedObservationId: null,
+      selectedOrbitId: orbitId,
+      selectedContactId: null,
+    }),
   setEvolution: (evolution) => set({ evolution }),
   setView: (view) => set({ view }),
   toggleNight: () => {
@@ -198,12 +244,13 @@ export const useUi = create<UiState>((set, get) => ({
   selectObject: (id) =>
     set((s) => ({
       selectedObjectId: id,
+      selectedContactId: id ? null : s.selectedContactId,
       selectedObservationId: null,
       selectedOrbitId: id === s.selectedObjectId ? s.selectedOrbitId : null,
       evolution: id === s.selectedObjectId ? s.evolution : null,
     })),
   selectObservation: (objectId, observationId) =>
-    set({ selectedObjectId: objectId, selectedObservationId: observationId }),
+    set({ selectedObjectId: objectId, selectedObservationId: observationId, selectedContactId: null }),
   setForm: (form) => set({ form }),
   setReveal: (revealId) => set({ revealId }),
 }));

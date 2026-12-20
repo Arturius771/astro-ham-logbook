@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react';
-import type { Photo } from '../db/db';
+/** Anything shown as a thumbnail or in the lightbox: observation photos and attachments. */
+export interface Viewable {
+  blob: Blob;
+  thumb: Blob | null;
+  caption: string;
+  fileName: string;
+}
 
 /** An object URL for a Blob, revoked when the Blob changes or the component unmounts. */
 export function useObjectUrl(blob: Blob | undefined): string | undefined {
@@ -17,8 +23,8 @@ export function useObjectUrl(blob: Blob | undefined): string | undefined {
 }
 
 /** Photos carry the `photo` class: night mode shows them red-only and dimmed. */
-export function Thumb({ photo, onOpen, size = 56 }: { photo: Photo; onOpen?: () => void; size?: number }) {
-  const url = useObjectUrl(photo.thumb);
+export function Thumb({ photo, onOpen, size = 56 }: { photo: Viewable; onOpen?: () => void; size?: number }) {
+  const url = useObjectUrl(photo.thumb ?? photo.blob);
   return (
     <button
       type="button"
@@ -41,7 +47,7 @@ export function Lightbox({
   onIndex,
   onClose,
 }: {
-  photos: Photo[];
+  photos: Viewable[];
   index: number;
   onIndex: (i: number) => void;
   onClose: () => void;

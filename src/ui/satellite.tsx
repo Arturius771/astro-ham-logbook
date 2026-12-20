@@ -36,6 +36,7 @@ import { usePalette } from '../scene/palette';
 import { useClock } from '../state/clock';
 import { useUi } from '../state/ui';
 import { btn, input } from './styles';
+import { DownlinksTab, QsosTab } from './radio';
 
 export const fmtEpoch = (iso: string) => `${iso.slice(0, 23).replace('T', ' ')} UTC`;
 const fmtDate = (ms: number) => new Date(ms).toISOString().slice(0, 10);
@@ -598,17 +599,19 @@ const TABS: { key: SatTab; label: string; enabled: boolean }[] = [
   { key: 'observations', label: 'Observations', enabled: true },
   { key: 'orbits', label: 'Orbits', enabled: true },
   { key: 'evolution', label: 'Evolution', enabled: true },
-  { key: 'downlinks', label: 'Downlinks', enabled: false },
-  { key: 'qsos', label: 'QSOs', enabled: false },
+  { key: 'downlinks', label: 'Downlinks', enabled: true },
+  { key: 'qsos', label: 'QSOs', enabled: true },
   { key: 'reference', label: 'Reference', enabled: true },
 ];
 
-/** Satellite panel tabs (SPEC §8.6). Downlinks and QSOs arrive with the ham radio milestone. */
+/** Satellite panel tabs (SPEC §8.6). */
 export function SatelliteTabs({ obj, observations }: { obj: SkyObject; observations: React.ReactNode }) {
   const [tab, setTab] = useState<SatTab>('observations');
   const setEvolution = useUi((s) => s.setEvolution);
   const orbits = useLiveQuery(() => db.orbits.where('objectId').equals(obj.id).toArray(), [obj.id]);
   const tles = useTles(obj.id);
+  const downlinks = useLiveQuery(() => db.downlinks.where('objectId').equals(obj.id).count(), [obj.id]);
+  const qsos = useLiveQuery(() => db.contacts.where('satId').equals(obj.id).count(), [obj.id]);
   const choose = (t: SatTab) => {
     setTab(t);
     setEvolution(t === 'evolution' ? { objectId: obj.id } : null);
@@ -628,6 +631,8 @@ export function SatelliteTabs({ obj, observations }: { obj: SkyObject; observati
             {t.label}
             {t.key === 'orbits' && orbits ? ` (${orbits.length})` : ''}
             {t.key === 'reference' && tles ? ` (${tles.length})` : ''}
+            {t.key === 'downlinks' && downlinks !== undefined ? ` (${downlinks})` : ''}
+            {t.key === 'qsos' && qsos !== undefined ? ` (${qsos})` : ''}
           </button>
         ))}
       </div>
@@ -635,6 +640,8 @@ export function SatelliteTabs({ obj, observations }: { obj: SkyObject; observati
       {tab === 'orbits' && orbits && tles && <OrbitsTab obj={obj} orbits={orbits} tles={tles} />}
       {tab === 'evolution' && orbits && tles && <EvolutionTab orbits={orbits} tles={tles} />}
       {tab === 'reference' && tles && <ReferenceTab obj={obj} tles={tles} />}
+      {tab === 'downlinks' && <DownlinksTab objectId={obj.id} />}
+      {tab === 'qsos' && <QsosTab objectId={obj.id} />}
     </div>
   );
 }

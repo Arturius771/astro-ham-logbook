@@ -1,6 +1,9 @@
 import JSZip from 'jszip';
 import {
   DEFAULT_STATUS,
+  type Attachment,
+  type Contact,
+  type Downlink,
   type Observation,
   type OrbitSolution,
   type Photo,
@@ -12,6 +15,9 @@ import {
 /** Photo record in data.json: blobs live in photos/ and are referenced by path. */
 export type PhotoEntry = Omit<Photo, 'blob' | 'thumb'> & { file: string; thumbFile: string };
 
+/** Attachment record in data.json: blobs live in files/; thumbFile is "" when there is no thumbnail. */
+export type AttachmentEntry = Omit<Attachment, 'blob' | 'thumb'> & { file: string; thumbFile: string };
+
 export interface BackupRecords {
   sites: Site[];
   objects: SkyObject[];
@@ -19,6 +25,9 @@ export interface BackupRecords {
   photos: Photo[];
   orbits: OrbitSolution[];
   tles: Tle[];
+  contacts: Contact[];
+  downlinks: Downlink[];
+  attachments: Attachment[];
 }
 
 export interface DataJson {
@@ -30,6 +39,20 @@ export interface DataJson {
   photos: PhotoEntry[];
   orbits: OrbitSolution[];
   tles: Tle[];
+  contacts: Contact[];
+  downlinks: Downlink[];
+  attachments: AttachmentEntry[];
+}
+
+/** File name inside files/: the id plus the original extension (kept to a safe set of characters). */
+function attachmentPath(a: Pick<Attachment, 'id' | 'fileName'>): string {
+  const ext = a.fileName.includes('.')
+    ? a.fileName
+        .split('.')
+        .pop()!
+        .replace(/[^A-Za-z0-9]/g, '')
+    : '';
+  return `files/${a.id}${ext ? `.${ext}` : ''}`;
 }
 
 const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
@@ -42,7 +65,16 @@ export async function buildBackup(
 ): Promise<Uint8Array> {
   const zip = new JSZip();
   const photos = zip.folder('photos')!;
-  zip.folder('files');
+  const files = zip.folder('files')!;
+  const attachments: AttachmentEntry[] = [];
+  for (const a of records.attachments) {
+    const { blob, thumb, ...rest } = a;
+    const file = attachmentPath(a);
+    const thumbFile = thumb ? `files/${a.id}-thumb.jpg` : '';
+    files.file(file.slice('files/'.length), await blob.arrayBuffer());
+    if (thumb) files.file(thumbFile.slice('files/'.length), await thumb.arrayBuffer());
+    attachments.push({ ...rest, file, thumbFile });
+  }
   const entries: PhotoEntry[] = [];
   for (const p of records.photos) {
     const { blob, thumb, ...rest } = p;
@@ -61,6 +93,9 @@ export async function buildBackup(
     photos: entries,
     orbits: records.orbits,
     tles: records.tles,
+    contacts: records.contacts,
+    downlinks: records.downlinks,
+    attachments,
   };
   zip.file('data.json', JSON.stringify(data, null, 1));
   return zip.generateAsync({ type: 'uint8array', compression: 'STORE' });
@@ -95,6 +130,18 @@ export async function readBackup(
       thumb: new Blob([await t.async('arraybuffer')], { type: 'image/jpeg' }),
     });
   }
+  const attachments: Attachment[] = [];
+  for (const e of parsed.attachments ?? []) {
+    const { file, thumbFile, ...rest } = e;
+    const f = zip.file(file);
+    const t = thumbFile ? zip.file(thumbFile) : null;
+    if (!f || (thumbFile && !t)) throw new Error(`File missing: ${file}`);
+    attachments.push({
+      ...rest,
+      blob: new Blob([await f.async('arraybuffer')], { type: e.type }),
+      thumb: t ? new Blob([await t.async('arraybuffer')], { type: 'image/jpeg' }) : null,
+    });
+  }
   return {
     schemaVersion: parsed.schemaVersion,
     exportedAt: parsed.exportedAt,
@@ -115,6 +162,9 @@ export async function readBackup(
       photos,
       orbits: parsed.orbits ?? [],
       tles: parsed.tles ?? [],
+      contacts: parsed.contacts ?? [],
+      downlinks: parsed.downlinks ?? [],
+      attachments,
     },
   };
 }

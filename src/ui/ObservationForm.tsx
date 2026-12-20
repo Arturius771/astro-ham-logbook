@@ -50,11 +50,11 @@ interface Draft {
 }
 
 /** ISO UTC → datetime-local value (UTC), to the second or millisecond. */
-function toInputTime(iso: string, ms: boolean): string {
+export function toInputTime(iso: string, ms: boolean): string {
   return ms ? iso.slice(0, 23) : iso.slice(0, 19);
 }
 
-function fromInputTime(value: string): Date | null {
+export function fromInputTime(value: string): Date | null {
   if (!value) return null;
   const ms = Date.parse(`${value}Z`);
   return Number.isFinite(ms) ? new Date(ms) : null;
