@@ -20,7 +20,7 @@ import {
 import { parseDec, parseRa, toJ2000, type Equinox } from '../lib/angles';
 import { formatDec, formatRa } from '../lib/format';
 import { useClock } from '../state/clock';
-import { useUi } from '../state/ui';
+import { useUi, type NewObjectPrefill } from '../state/ui';
 import { Thumb } from './photos';
 import { btn, input, label } from './styles';
 
@@ -30,6 +30,8 @@ interface Draft {
   objectId: string;
   newName: string;
   newClass: ObjectClass;
+  /** Reference to link a new object to (chosen from search). Shown by name only. */
+  newRef: NewObjectPrefill['ref'];
   time: string;
   siteId: string;
   raText: string;
@@ -58,13 +60,19 @@ function fromInputTime(value: string): Date | null {
   return Number.isFinite(ms) ? new Date(ms) : null;
 }
 
-function draftFrom(obs: Observation | undefined, objectId: string | undefined, ms: boolean): Draft {
+function draftFrom(
+  obs: Observation | undefined,
+  objectId: string | undefined,
+  ms: boolean,
+  prefill?: NewObjectPrefill,
+): Draft {
   if (obs) {
     const n = (v: number | null) => (v == null ? '' : String(v));
     return {
       objectId: obs.objectId,
       newName: '',
       newClass: 'fixed',
+      newRef: null,
       time: toInputTime(obs.time, ms),
       siteId: obs.siteId,
       raText: obs.raText,
@@ -83,9 +91,10 @@ function draftFrom(obs: Observation | undefined, objectId: string | undefined, m
     };
   }
   return {
-    objectId: objectId ?? '',
-    newName: '',
-    newClass: 'fixed',
+    objectId: prefill ? NEW : (objectId ?? ''),
+    newName: prefill?.name ?? '',
+    newClass: prefill?.cls ?? 'fixed',
+    newRef: prefill?.ref ?? null,
     time: '',
     siteId: '',
     raText: '',
@@ -150,8 +159,16 @@ function RatingSelect({
   );
 }
 
-function FormBody({ editing, initialObjectId }: { editing?: Observation; initialObjectId?: string }) {
-  const { setForm, selectObservation, planning } = useUi();
+function FormBody({
+  editing,
+  initialObjectId,
+  prefill,
+}: {
+  editing?: Observation;
+  initialObjectId?: string;
+  prefill?: NewObjectPrefill;
+}) {
+  const { setForm, selectObservation, planning, setReveal } = useUi();
   const setTime = useClock((s) => s.setTime);
   const objects = useLiveQuery(() => db.objects.orderBy('name').toArray(), []);
   const sites = useLiveQuery(() => db.sites.orderBy('name').toArray(), []);
@@ -164,7 +181,7 @@ function FormBody({ editing, initialObjectId }: { editing?: Observation; initial
   );
 
   const editingObj = objects?.find((o) => o.id === editing?.objectId);
-  const [draft, setDraft] = useState<Draft>(() => draftFrom(editing, initialObjectId, false));
+  const [draft, setDraft] = useState<Draft>(() => draftFrom(editing, initialObjectId, false, prefill));
   const [uncertaintyTouched, setUncertaintyTouched] = useState(!!editing);
   const [newPhotos, setNewPhotos] = useState<NewPhoto[]>([]);
   const [removeIds, setRemoveIds] = useState<string[]>([]);
@@ -242,7 +259,9 @@ function FormBody({ editing, initialObjectId }: { editing?: Observation; initial
     setSaving(true);
     try {
       const objectId =
-        draft.objectId === NEW ? await createObject(draft.newName, draft.newClass) : draft.objectId;
+        draft.objectId === NEW
+          ? await createObject(draft.newName, draft.newClass, draft.newRef?.key ?? null)
+          : draft.objectId;
       if (!wantMs) time.setUTCMilliseconds(0);
       const j2000 = toJ2000(ra.deg, dec.deg, draft.equinox, time);
       const num = (v: string) => (v === '' ? null : Number(v));
@@ -274,6 +293,7 @@ function FormBody({ editing, initialObjectId }: { editing?: Observation; initial
       selectObservation(objectId, id);
       setTime(time.getTime());
       close();
+      setReveal(id);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
       setSaving(false);
@@ -317,7 +337,10 @@ function FormBody({ editing, initialObjectId }: { editing?: Observation; initial
               <select
                 className={input}
                 value={draft.newClass}
-                onChange={(e) => set('newClass', e.target.value as ObjectClass)}
+                onChange={(e) => {
+                  set('newClass', e.target.value as ObjectClass);
+                  set('newRef', null);
+                }}
               >
                 {OBJECT_CLASSES.map((c) => (
                   <option key={c.value} value={c.value}>
@@ -326,6 +349,14 @@ function FormBody({ editing, initialObjectId }: { editing?: Observation; initial
                 ))}
               </select>
             </Field>
+            {draft.newRef && (
+              <p className="self-end py-1 text-sm text-muted" data-testid="new-object-ref">
+                Links to {draft.newRef.label}{' '}
+                <button type="button" className="underline" onClick={() => set('newRef', null)}>
+                  Don’t link
+                </button>
+              </p>
+            )}
           </>
         )}
       </div>
@@ -584,6 +615,7 @@ export function ObservationDialog() {
           key={editId ?? 'new'}
           editing={editing}
           initialObjectId={form.mode === 'new' ? form.objectId : undefined}
+          prefill={form.mode === 'new' ? form.prefill : undefined}
         />
       </div>
     </div>

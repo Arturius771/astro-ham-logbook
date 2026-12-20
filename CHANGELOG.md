@@ -1,5 +1,17 @@
 # Changelog
 
+## M3 — Reference data, reveal rules and skill dashboard
+
+- Reference data (offline, precached): HYG v4.1 stars to V 6.5 with proper motion applied to the observation date (8,920 stars), OpenNGC NGC/IC objects with Messier cross-reference (13,311 objects), and Sun, Moon and planets from astronomy-engine (topocentric from the observation's site). Built by `npm run data:build` into `public/data/` (1.2 MB). About page (Settings → About) with attributions; data licence CC BY-SA 4.0.
+- Linking: link an object to a reference by name or ID ("M31", "Vega", "HIP 91262", "NGC 224", "Jupiter") from its panel, or pick a reference hit in the header search to start an observation of it. After the first save of an unlinked Fixed object, up to three entries within 2° are offered as one-click links.
+- Reveal rules: in Logging mode no reference coordinates appear until the object has an observation; search shows names and IDs only.
+- Reveal card after saving an observation of a linked object: separation, ΔRA·cos δ, ΔDec, within stated uncertainty, and the median error for the method.
+- Object panel: reference line with link/unlink, estimate error, per-observation error, and a convergence chart (Fixed, linked). Objects list: reference and estimate-error columns.
+- Globe overlay (layer "Reference overlay"): muted reference glyphs and connectors labelled with the separation, from each estimate (Fixed) or each observation (Moving, ephemeris at its time).
+- Planning mode: full catalogue sky and all solar-system bodies, a band under the header, a one-time note, entries flagged `loggedInPlanningMode`, and Logging mode on the first launch of each new local day.
+- Skill dashboard: error over time (log scale, rolling median, method and class filters), median by method with this month vs last month, and calibration. Counts only linked observations not logged in Planning mode or edited after the reveal.
+- Dexie schema version 3 (object `refKey`; observation `revealedAt`, `editedAfterReveal`). Older backups import with defaults.
+
 ## M2 — Objects, observations, photos and backup
 
 - Objects: Fixed, Moving, Satellite and Transient classes; Objects page with name search and class filter; header search by name.

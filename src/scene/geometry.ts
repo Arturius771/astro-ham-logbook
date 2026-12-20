@@ -72,3 +72,24 @@ export function latLonSphere(radius: number, lonSteps = 128, latSteps = 64): THR
   g.setIndex(idx);
   return g;
 }
+
+/** Great-circle arc between two RA/Dec positions (degrees) on a sphere, about one point per degree. */
+export function greatCircleArc(ra1: number, dec1: number, ra2: number, dec2: number, radius: number): Vec3[] {
+  const a = new THREE.Vector3(...raDecToVector(ra1, dec1));
+  const b = new THREE.Vector3(...raDecToVector(ra2, dec2));
+  const angle = a.angleTo(b);
+  const axis = new THREE.Vector3().crossVectors(a, b);
+  if (axis.lengthSq() < 1e-20) return [a.multiplyScalar(radius).toArray() as Vec3];
+  axis.normalize();
+  const steps = Math.max(1, Math.ceil(angle / (Math.PI / 180)));
+  const pts: Vec3[] = [];
+  for (let s = 0; s <= steps; s++)
+    pts.push(
+      a
+        .clone()
+        .applyAxisAngle(axis, (angle * s) / steps)
+        .multiplyScalar(radius)
+        .toArray() as Vec3,
+    );
+  return pts;
+}

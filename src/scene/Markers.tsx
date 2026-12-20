@@ -19,13 +19,13 @@ const glow = new THREE.CircleGeometry(0.8, 24);
 const ring = new THREE.RingGeometry(0.6, 0.8, 32);
 const selectedRing = new THREE.RingGeometry(0.95, 1.1, 32);
 
-function placement(ra: number, dec: number): { position: Vec3; quaternion: THREE.Quaternion } {
+export function placement(ra: number, dec: number): { position: Vec3; quaternion: THREE.Quaternion } {
   const v = raDecToVector(ra, dec);
   const q = new THREE.Quaternion().setFromUnitVectors(Z, new THREE.Vector3(-v[0], -v[1], -v[2]));
   return { position: [v[0] * MARKER_R, v[1] * MARKER_R, v[2] * MARKER_R], quaternion: q };
 }
 
-const matProps = { depthWrite: false, side: THREE.DoubleSide, toneMapped: false } as const;
+export const matProps = { depthWrite: false, side: THREE.DoubleSide, toneMapped: false } as const;
 
 function Glyph({
   ra,

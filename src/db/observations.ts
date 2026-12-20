@@ -33,12 +33,36 @@ export async function findObjectByName(name: string) {
   return db.objects.filter((o) => o.name.toLowerCase() === n).first();
 }
 
-export async function createObject(name: string, cls: ObjectClass): Promise<string> {
+export async function createObject(
+  name: string,
+  cls: ObjectClass,
+  refKey: string | null = null,
+): Promise<string> {
   const now = new Date().toISOString();
   const id = crypto.randomUUID();
-  await db.objects.add({ id, name: name.trim(), cls, notes: '', createdAt: now, updatedAt: now });
+  await db.objects.add({ id, name: name.trim(), cls, refKey, notes: '', createdAt: now, updatedAt: now });
   return id;
 }
+
+/** Link an object to a reference entry. Its observations count as revealed from now on. */
+export async function linkObject(id: string, refKey: string): Promise<void> {
+  const now = new Date().toISOString();
+  await db.transaction('rw', db.objects, db.observations, async () => {
+    await db.objects.update(id, { refKey, updatedAt: now });
+    await db.observations
+      .where('objectId')
+      .equals(id)
+      .filter((o) => !o.revealedAt)
+      .modify({ revealedAt: now, updatedAt: now });
+  });
+}
+
+export async function unlinkObject(id: string): Promise<void> {
+  await db.objects.update(id, { refKey: null, updatedAt: new Date().toISOString() });
+}
+
+/** Fields whose change after the reveal removes an observation from skill stats. */
+const SCORED_FIELDS = ['objectId', 'time', 'raText', 'decText', 'equinox', 'uncertainty', 'method'] as const;
 
 export async function updateObjectNotes(id: string, notes: string): Promise<void> {
   await db.objects.update(id, { notes, updatedAt: new Date().toISOString() });
@@ -101,15 +125,26 @@ export async function saveObservation(
       updatedAt: now,
     });
   }
-  await db.transaction('rw', db.observations, db.photos, async () => {
+  await db.transaction('rw', db.objects, db.observations, db.photos, async () => {
+    const obj = await db.objects.get(input.objectId);
+    const revealNow = obj?.refKey ? now : null;
     if (opts.id) {
-      await db.observations.update(id, { ...input, updatedAt: now });
+      const old = await db.observations.get(id);
+      const changed = !!old && SCORED_FIELDS.some((k) => old[k] !== input[k]);
+      await db.observations.update(id, {
+        ...input,
+        revealedAt: old?.revealedAt ?? revealNow,
+        editedAfterReveal: !!old?.editedAfterReveal || (!!old?.revealedAt && changed),
+        updatedAt: now,
+      });
       await db.photos.where('observationId').equals(id).modify({ objectId: input.objectId });
     } else {
       const obs: Observation = {
         ...input,
         id,
         loggedInPlanningMode: opts.planning,
+        revealedAt: revealNow,
+        editedAfterReveal: false,
         createdAt: now,
         updatedAt: now,
       };

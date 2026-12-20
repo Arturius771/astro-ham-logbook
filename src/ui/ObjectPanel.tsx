@@ -14,6 +14,9 @@ import { objectStats } from '../lib/objectStats';
 import { useClock } from '../state/clock';
 import { useUi } from '../state/ui';
 import { Lightbox, Thumb } from './photos';
+import { useCatalogue } from '../data/catalogue';
+import { estimateError, observationError } from '../lib/reveal';
+import { ConvergenceChart, linkedRef, ReferenceHeader, useSiteMap } from './reference';
 import { btn, input } from './styles';
 
 export const classLabel = (cls: string) => OBJECT_CLASSES.find((c) => c.value === cls)?.label ?? cls;
@@ -182,6 +185,7 @@ function ObservationDetails({
     ],
   ];
   if (obs.loggedInPlanningMode) rows.push(['Logged in', 'Planning mode']);
+  if (obs.editedAfterReveal) rows.push(['Skill stats', 'Not counted (edited after reveal)']);
   return (
     <div className="flex flex-col gap-2 p-2">
       <dl className="grid grid-cols-[10rem_1fr] gap-x-3 gap-y-1 text-sm">
@@ -223,6 +227,8 @@ export function ObjectPanel({ objectId }: { objectId: string }) {
   );
   const photos = useLiveQuery(() => db.photos.where('objectId').equals(objectId).toArray(), [objectId]);
   const sites = useLiveQuery(() => db.sites.toArray(), []);
+  const siteMap = useSiteMap();
+  const cat = useCatalogue();
   const [expanded, setExpanded] = useState<string | null>(null);
   const [lightbox, setLightbox] = useState<number | null>(null);
 
@@ -247,6 +253,17 @@ export function ObjectPanel({ objectId }: { objectId: string }) {
   const siteName = (id: string) => sites?.find((s) => s.id === id)?.name ?? '—';
   const ms = obj.cls === 'satellite';
   const est = stats.estimate;
+  const ref = obj ? linkedRef(cat, obj) : null;
+  const errOf = (o: Observation) => (ref && siteMap ? observationError(ref, o, siteMap) : null);
+  const estErr =
+    ref && siteMap
+      ? estimateError(
+          ref,
+          est,
+          sorted.filter((o) => o.includeInEstimate),
+          siteMap,
+        )
+      : null;
   const openPhoto = (p: Photo) => setLightbox(gallery.findIndex((g) => g.id === p.id));
 
   return (
@@ -273,6 +290,7 @@ export function ObjectPanel({ objectId }: { objectId: string }) {
             </button>
           </div>
         </div>
+        <ReferenceHeader obj={obj} observations={sorted} />
         <NotesEditor key={obj.updatedAt} id={obj.id} notes={obj.notes} />
       </header>
 
@@ -287,11 +305,21 @@ export function ObjectPanel({ objectId }: { objectId: string }) {
               <span className="font-sans text-muted">
                 {est.count} {est.count === 1 ? 'observation' : 'observations'} used
               </span>
+              {estErr !== null && (
+                <span data-testid="estimate-error">
+                  <span className="font-sans text-muted">Error vs reference </span>
+                  {formatSeparation(estErr)}
+                </span>
+              )}
             </div>
           ) : (
             <p className="text-muted">No observations included.</p>
           )}
         </section>
+      )}
+
+      {obj.cls === 'fixed' && ref && sorted.length > 0 && (
+        <ConvergenceChart ref={ref} observations={sorted} />
       )}
 
       <section aria-label="History">
@@ -315,6 +343,7 @@ export function ObjectPanel({ objectId }: { objectId: string }) {
                       <th className="pr-2 font-normal">From est.</th>
                     </>
                   )}
+                  {ref && <th className="pr-2 font-normal">Error</th>}
                   <th className="font-normal" />
                 </tr>
               </thead>
@@ -370,6 +399,14 @@ export function ObjectPanel({ objectId }: { objectId: string }) {
                             </td>
                           </>
                         )}
+                        {ref && (
+                          <td className="pr-2 font-mono whitespace-nowrap" data-testid="history-error">
+                            {(() => {
+                              const e = errOf(o);
+                              return e === null ? '—' : formatSeparation(e);
+                            })()}
+                          </td>
+                        )}
                         <td>
                           <button
                             className={btn}
@@ -382,7 +419,7 @@ export function ObjectPanel({ objectId }: { objectId: string }) {
                       </tr>
                       {open && (
                         <tr>
-                          <td colSpan={9}>
+                          <td colSpan={10}>
                             <ObservationDetails
                               obs={o}
                               photos={ph}

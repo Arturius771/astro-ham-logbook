@@ -86,8 +86,13 @@ export async function readBackup(
     exportedAt: parsed.exportedAt,
     records: {
       sites: parsed.sites ?? [],
-      objects: parsed.objects ?? [],
-      observations: parsed.observations ?? [],
+      // Fields added in schema 3 get their defaults when reading older backups.
+      objects: (parsed.objects ?? []).map((o) => ({ ...o, refKey: o.refKey ?? null })),
+      observations: (parsed.observations ?? []).map((o) => ({
+        ...o,
+        revealedAt: o.revealedAt ?? null,
+        editedAfterReveal: o.editedAfterReveal ?? false,
+      })),
       photos,
     },
   };

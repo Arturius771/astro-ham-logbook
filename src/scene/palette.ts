@@ -16,6 +16,15 @@ const KEYS = [
   'obs',
   'estimate',
   'track',
+  'ref',
+  'connector',
+  'catalogue',
+  'dso',
+  'body',
+  'text',
+  'muted',
+  'border',
+  'accent',
 ] as const;
 
 export type Palette = Record<(typeof KEYS)[number], string>;

@@ -18,7 +18,17 @@ function records(): BackupRecords {
         updatedAt: t,
       },
     ],
-    objects: [{ id: 'o1', name: 'Test object', cls: 'fixed', notes: 'n', createdAt: t, updatedAt: t }],
+    objects: [
+      {
+        id: 'o1',
+        name: 'Test object',
+        cls: 'fixed',
+        refKey: 'star:HIP 91262',
+        notes: 'n',
+        createdAt: t,
+        updatedAt: t,
+      },
+    ],
     observations: [
       {
         id: 'x1',
@@ -38,6 +48,8 @@ function records(): BackupRecords {
         notes: 'multi\nline',
         includeInEstimate: true,
         loggedInPlanningMode: false,
+        revealedAt: t,
+        editedAfterReveal: false,
         createdAt: t,
         updatedAt: t,
       },
@@ -86,6 +98,20 @@ describe('backup', () => {
     await expect(readBackup(new Uint8Array([1, 2, 3]), 2)).rejects.toThrow('Not a zip file.');
     const zipBytes = await buildBackup(records(), 3, t);
     await expect(readBackup(zipBytes, 2)).rejects.toThrow(/newer version/);
+  });
+
+  it('fills fields added in schema 3 when reading a schema 2 backup', async () => {
+    const src = records();
+    const { refKey: _r, ...oldObj } = src.objects[0];
+    const { revealedAt: _a, editedAfterReveal: _e, ...oldObs } = src.observations[0];
+    void _r;
+    void _a;
+    void _e;
+    const old = { ...src, objects: [oldObj], observations: [oldObs] } as unknown as BackupRecords;
+    const back = await readBackup(await buildBackup(old, 2, t), 3);
+    expect(back.records.objects[0].refKey).toBeNull();
+    expect(back.records.observations[0].revealedAt).toBeNull();
+    expect(back.records.observations[0].editedAfterReveal).toBe(false);
   });
 
   it('merges by id, newest updatedAt wins', () => {

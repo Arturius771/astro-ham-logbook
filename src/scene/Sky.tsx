@@ -7,6 +7,7 @@ import { useUi } from '../state/ui';
 import { meridian, parallel, polylinesGeometry } from './geometry';
 import type { Palette } from './palette';
 import { Markers } from './Markers';
+import { ReferenceOverlay } from './ReferenceOverlay';
 
 /** Radius of the sky sphere. Only direction matters: it is centred on the camera and drawn first. */
 const SKY_R = 100;
@@ -58,6 +59,7 @@ export function Sky({ palette }: { palette: Palette }) {
             <lineBasicMaterial color={palette.ecliptic} {...skyMaterialProps} />
           </lineSegments>
         )}
+        <ReferenceOverlay palette={palette} />
         <Markers palette={palette} />
       </group>
     </group>
