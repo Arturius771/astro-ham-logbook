@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <title>Astro &amp; Ham Logbook</title>
+    <script>
+      // Apply saved night mode before first paint (no flash).
+      (function () {
+        try {
+          var night = localStorage.getItem('ahl:night') === '1';
+          var b = Number(localStorage.getItem('ahl:brightness'));
+          if (!(b >= 0.2 && b <= 1)) b = 1;
+          if (night) document.documentElement.classList.add('night');
+          document.documentElement.style.setProperty('--night-brightness', String(night ? b : 1));
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
