@@ -1,0 +1,1 @@
+# astro-ham-logbook
