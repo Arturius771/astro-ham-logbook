@@ -32,7 +32,7 @@ One-time step: repo **Settings → Pages → Source: GitHub Actions**.
 | #   | Contents                                                                                        | Status |
 | --- | ----------------------------------------------------------------------------------------------- | ------ |
 | M1  | Delivery setup, scene, frames, time control, stylised Earth, night mode, Planning toggle, sites | Done   |
-| M2  | Objects, observations, photos, estimates, tracks, backup                                        | —      |
+| M2  | Objects, observations, photos, estimates, tracks, backup                                        | Done   |
 | M3  | Reference data, reveal rules, overlay, Planning mode, skill dashboard                           | —      |
 | M4  | Satellites: orbit solutions, TLE comparison, orbit drawing, evolution                           | —      |
 | M5  | Ham radio: contacts, ADIF, downlinks, offline install                                           | —      |

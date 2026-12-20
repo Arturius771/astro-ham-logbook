@@ -24,6 +24,10 @@
   --graticule: #23405f;
   --terminator: #f2c46d;
   --site: #7cf2b0;
+  --obs: #ffd166;
+  --estimate: #5cc8ff;
+  --track: #c792ff;
+  --outlier: #ffb020;
 
   --night-brightness: 1;
   color-scheme: dark;
@@ -51,6 +55,10 @@
   --graticule: #3a0000;
   --terminator: #a00000;
   --site: #ff0000;
+  --obs: #ff0000;
+  --estimate: #d00000;
+  --track: #900000;
+  --outlier: #ff0000;
 }
 
 @theme inline {
@@ -63,6 +71,7 @@
   --color-accent-text: var(--accent-text);
   --color-danger: var(--danger);
   --color-input: var(--input-bg);
+  --color-outlier: var(--outlier);
   --font-sans: ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -161,4 +170,20 @@ input[type='checkbox']:checked::after {
   border-left: 2px solid var(--accent-text);
   border-bottom: 2px solid var(--accent-text);
   transform: translateY(-1px) rotate(-45deg);
+}
+
+/* Photos: red-only and dimmed in night mode (see the #night-photo filter in App). */
+:root.night .photo {
+  filter: url(#night-photo) brightness(0.7);
+}
+
+input[type='file']::file-selector-button {
+  background: var(--input-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+/* The native resize grip can't take token colours. */
+:root.night textarea {
+  resize: none;
 }

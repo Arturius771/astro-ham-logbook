@@ -1,9 +1,14 @@
 import { useUi, type View } from '../state/ui';
+import { useEffect, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../db/db';
+import { backupOverdue, lastExport } from '../db/backup';
 import { SceneClock } from './SceneClock';
+import { HeaderSearch } from './HeaderSearch';
 
 const NAV: { label: string; view?: View }[] = [
   { label: 'Globe', view: 'globe' },
-  { label: 'Objects' },
+  { label: 'Objects', view: 'objects' },
   { label: 'Skill' },
   { label: 'Satellites' },
   { label: 'Radio' },
@@ -27,6 +32,24 @@ function EyeIcon() {
       <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
       <circle cx="12" cy="12" r="3" />
     </svg>
+  );
+}
+
+/** Shown when there is data and the last backup export is more than 30 days old (or never). */
+function BackupReminder() {
+  const setView = useUi((s) => s.setView);
+  const count = useLiveQuery(() => db.observations.count(), []);
+  const [last, setLast] = useState(lastExport);
+  useEffect(() => {
+    const on = () => setLast(lastExport());
+    window.addEventListener('ahl:exported', on);
+    return () => window.removeEventListener('ahl:exported', on);
+  }, []);
+  if (!backupOverdue((count ?? 0) > 0, last)) return null;
+  return (
+    <button className="text-sm text-danger underline" onClick={() => setView('settings')}>
+      {last ? 'Last backup over 30 days ago' : 'No backup yet'}
+    </button>
   );
 }
 
@@ -55,14 +78,8 @@ export function Header() {
             </button>
           ))}
         </nav>
-        <input
-          type="search"
-          placeholder="Search"
-          aria-label="Search"
-          disabled
-          title="Nothing logged yet"
-          className="w-40 rounded border border-border bg-input px-2 py-0.5 text-sm text-text placeholder:text-muted disabled:opacity-60"
-        />
+        <HeaderSearch />
+        <BackupReminder />
         <div className="ml-auto flex items-center gap-2">
           <button
             className={toggle}

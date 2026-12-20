@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Site } from '../db/db';
 import { deleteSite, saveSite, validateSite, type SiteInput } from '../db/sites';
 import { toMaidenhead } from '../lib/maidenhead';
+import { BackupSettings, StorageUsage } from './BackupSettings';
 
 const input = 'rounded border border-border bg-input px-2 py-1 text-sm text-text';
 const btn = 'rounded border border-border px-2 py-1 text-sm hover:border-accent';
@@ -189,6 +190,18 @@ export function SettingsView() {
         ) : (
           !adding && <p className="text-sm text-muted">No sites.</p>
         )}
+      </section>
+      <section aria-labelledby="backup-heading" className="mt-6 flex flex-col gap-3">
+        <h3 id="backup-heading" className="font-semibold">
+          Backup
+        </h3>
+        <BackupSettings />
+      </section>
+      <section aria-labelledby="storage-heading" className="mt-6 flex flex-col gap-2">
+        <h3 id="storage-heading" className="font-semibold">
+          Storage
+        </h3>
+        <StorageUsage />
       </section>
     </main>
   );
