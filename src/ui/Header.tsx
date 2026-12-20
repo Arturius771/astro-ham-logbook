@@ -1,0 +1,101 @@
+import { useUi, type View } from '../state/ui';
+import { SceneClock } from './SceneClock';
+
+const NAV: { label: string; view?: View }[] = [
+  { label: 'Globe', view: 'globe' },
+  { label: 'Objects' },
+  { label: 'Skill' },
+  { label: 'Satellites' },
+  { label: 'Radio' },
+  { label: 'Settings', view: 'settings' },
+];
+
+const toggle =
+  'flex items-center gap-1 rounded border px-2 py-0.5 text-sm aria-pressed:border-accent aria-pressed:text-accent border-border';
+
+function EyeIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      aria-hidden
+    >
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+
+export function Header() {
+  const { view, setView, night, toggleNight, brightness, setBrightness, planning, togglePlanning } = useUi();
+
+  const fullscreen = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void document.documentElement.requestFullscreen();
+  };
+
+  return (
+    <header className="flex flex-col gap-2 border-b border-border bg-panel px-3 py-2">
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-base font-semibold">Astro &amp; Ham Logbook</h1>
+        <nav className="flex gap-1" aria-label="Main">
+          {NAV.map((n) => (
+            <button
+              key={n.label}
+              className="rounded px-2 py-0.5 text-sm aria-[current=page]:bg-accent aria-[current=page]:text-accent-text disabled:text-muted disabled:opacity-60"
+              aria-current={n.view && n.view === view ? 'page' : undefined}
+              disabled={!n.view}
+              onClick={() => n.view && setView(n.view)}
+            >
+              {n.label}
+            </button>
+          ))}
+        </nav>
+        <input
+          type="search"
+          placeholder="Search"
+          aria-label="Search"
+          disabled
+          title="Nothing logged yet"
+          className="w-40 rounded border border-border bg-input px-2 py-0.5 text-sm text-text placeholder:text-muted disabled:opacity-60"
+        />
+        <div className="ml-auto flex items-center gap-2">
+          <button
+            className={toggle}
+            aria-pressed={planning}
+            onClick={togglePlanning}
+            title="Planning mode (P)"
+          >
+            <EyeIcon />
+            Planning
+          </button>
+          <button className={toggle} aria-pressed={night} onClick={toggleNight} title="Night mode (R)">
+            Night
+          </button>
+          {night && (
+            <label className="flex items-center gap-1 text-sm text-muted">
+              Brightness
+              <input
+                type="range"
+                min={0.2}
+                max={1}
+                step={0.05}
+                value={brightness}
+                aria-label="Brightness"
+                onChange={(e) => setBrightness(Number(e.target.value))}
+              />
+            </label>
+          )}
+          <button className={toggle} onClick={fullscreen} title="Fullscreen">
+            Fullscreen
+          </button>
+        </div>
+      </div>
+      <SceneClock />
+    </header>
+  );
+}

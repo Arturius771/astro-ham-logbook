@@ -1,0 +1,164 @@
+@import 'tailwindcss';
+
+/* Design tokens. Every colour in the app comes from these; night mode swaps them all. */
+:root {
+  --bg: #05070d;
+  --panel: #0b111b;
+  --border: #1c2738;
+  --text: #d5dde8;
+  --muted: #7d8a9c;
+  --accent: #5cc8ff;
+  --accent-text: #05070d;
+  --focus: #5cc8ff;
+  --danger: #ff6b6b;
+  --input-bg: #070b13;
+
+  /* Scene */
+  --ocean: #0a1d36;
+  --land: #1b3a58;
+  --coast: #63d4ff;
+  --rim: #3aa7ff;
+  --sky-grid: #1f3048;
+  --equator: #3d6f9e;
+  --ecliptic: #b8913f;
+  --graticule: #23405f;
+  --terminator: #f2c46d;
+  --site: #7cf2b0;
+
+  --night-brightness: 1;
+  color-scheme: dark;
+}
+
+:root.night {
+  --bg: #000000;
+  --panel: #0a0000;
+  --border: #3a0000;
+  --text: #e00000;
+  --muted: #8a0000;
+  --accent: #ff0000;
+  --accent-text: #000000;
+  --focus: #ff0000;
+  --danger: #ff0000;
+  --input-bg: #000000;
+
+  --ocean: #1a0000;
+  --land: #400000;
+  --coast: #c00000;
+  --rim: #900000;
+  --sky-grid: #2a0000;
+  --equator: #5a0000;
+  --ecliptic: #7a0000;
+  --graticule: #3a0000;
+  --terminator: #a00000;
+  --site: #ff0000;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-danger: var(--danger);
+  --color-input: var(--input-bg);
+  --font-sans: ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+#root {
+  filter: brightness(var(--night-brightness));
+}
+
+*:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+input,
+select,
+button {
+  accent-color: var(--accent);
+}
+
+input[type='datetime-local']::-webkit-calendar-picker-indicator {
+  filter: none;
+  cursor: pointer;
+}
+
+:root.night input[type='datetime-local']::-webkit-calendar-picker-indicator {
+  /* The native icon can't take token colours; hide it in night mode. Typing and Alt+Down still work. */
+  display: none;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+* {
+  scrollbar-color: var(--border) var(--bg);
+}
+
+input[type='range'] {
+  appearance: none;
+  background: transparent;
+  height: 16px;
+}
+input[type='range']::-webkit-slider-runnable-track {
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+}
+input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+input[type='range']::-moz-range-track {
+  height: 4px;
+  background: var(--border);
+}
+input[type='range']::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+input[type='checkbox'] {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--muted);
+  border-radius: 3px;
+  background: var(--input-bg);
+  display: inline-grid;
+  place-content: center;
+}
+input[type='checkbox']:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+input[type='checkbox']:checked::after {
+  content: '';
+  width: 8px;
+  height: 4px;
+  border-left: 2px solid var(--accent-text);
+  border-bottom: 2px solid var(--accent-text);
+  transform: translateY(-1px) rotate(-45deg);
+}
