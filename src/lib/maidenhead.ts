@@ -16,3 +16,44 @@ export function toMaidenhead(lat: number, lon: number): string {
   const f3 = String.fromCharCode(a + Math.floor(x * 12), a + Math.floor(y * 24));
   return f1 + f2 + f3;
 }
+
+/** Size in degrees (lon, lat) of a locator of each length. */
+const STEPS: Record<number, [number, number]> = {
+  2: [20, 10],
+  4: [2, 1],
+  6: [2 / 24, 1 / 24],
+  8: [2 / 240, 1 / 240],
+};
+
+/**
+ * Parse a 2/4/6/8-character Maidenhead locator (case-insensitive) to the centre of its square.
+ * Returns null for anything invalid.
+ */
+export function parseMaidenhead(text: string): { lat: number; lon: number; locator: string } | null {
+  const s = text.trim();
+  if (!/^[A-Ra-r]{2}(\d\d([A-Xa-x]{2}(\d\d)?)?)?$/.test(s)) return null;
+  const u = s.toUpperCase();
+  let lon = -180 + (u.charCodeAt(0) - 65) * 20;
+  let lat = -90 + (u.charCodeAt(1) - 65) * 10;
+  if (u.length >= 4) {
+    lon += Number(u[2]) * 2;
+    lat += Number(u[3]);
+  }
+  if (u.length >= 6) {
+    lon += ((u.charCodeAt(4) - 65) * 2) / 24;
+    lat += (u.charCodeAt(5) - 65) / 24;
+  }
+  if (u.length === 8) {
+    lon += (Number(u[6]) * 2) / 240;
+    lat += Number(u[7]) / 240;
+  }
+  const [dLon, dLat] = STEPS[u.length];
+  const locator = u.slice(0, 4) + s.slice(4, 6).toLowerCase() + s.slice(6);
+  return { lat: lat + dLat / 2, lon: lon + dLon / 2, locator };
+}
+
+/** Accepts 4, 6 or 8 characters (the contact form's rule). */
+export function isContactLocator(text: string): boolean {
+  const t = text.trim();
+  return [4, 6, 8].includes(t.length) && parseMaidenhead(t) !== null;
+}

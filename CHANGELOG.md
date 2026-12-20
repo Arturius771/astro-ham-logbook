@@ -1,5 +1,16 @@
 # Changelog
 
+## M5 — Ham radio and offline install
+
+- Contact form: callsign (upper-cased), time on (UTC, "Now"), frequency with the band derived from the ADIF band table, mode (SSB, CW, FM, AM, FT8, FT4, RTTY, PSK31, other), RST sent/rcvd, their location as a 4/6/8-character Maidenhead locator, "lat, lon", or a click on the globe ("Pick on globe"), name, QTH, my site (default site), power, propagation (ADIF PROP_MODE list, including satellite), via satellite (a Satellite-class object), notes, QSL sent/rcvd and photos. Live preview of the locator, distance and bearing.
+- Distance and bearing are great-circle values on a spherical Earth from my site.
+- Globe layers: QSO pins (one instanced draw, coloured by band, click to open), QSO paths (great circles from my site, slightly above the surface) and Maidenhead grid fields.
+- Radio page: contacts table with search, band, mode and date-range filters; stats (total, unique calls, longest distance, counts by band and mode); contact panel with edit and delete.
+- ADIF import (`.adi`): the 19 listed fields, with a preview of row errors and rows without a location; rows without a location are imported but not pinned, and listed. ADIF export (3.1.4) of all or the filtered contacts, with STATION_CALLSIGN (Settings → Station) and MY_GRIDSQUARE (from each contact's site).
+- Downlinks: satellite, AOS/LOS, site, frequency, mode/content, equipment, SNR, max elevation, notes, linked orbit solution and files (images with thumbnails and lightbox, text/CSV viewer, audio player; 50 MB per file, larger files are refused). Shown in the satellite's Downlinks tab with an image gallery; counted on the Satellites page. The satellite's QSOs tab lists contacts made via it.
+- PWA: 192 and 512 px PNG icons in the manifest; the service worker precaches the app, reference data and icons, so the installed app loads and works offline.
+- Dexie schema version 5 (tables `contacts`, `downlinks`, `attachments`). Backups include them, with attachment files in `files/`; older backups import with empty tables.
+
 ## M4 — Satellites
 
 - Orbit solution form: Satellite-class object, epoch to the millisecond, J2000 or TEME (converted to J2000 on save with astronomy-engine nutation and precession), six r/v fields (pasting a line of 6 numbers fills all), method (Gauss, Laplace, Gibbs, Herrick-Gibbs, least squares, other), observations used, notes. |r| below Earth's radius is rejected; e ≥ 1 or perigee below 100 km is a warning only. Saved in Planning mode → `loggedInPlanningMode`.

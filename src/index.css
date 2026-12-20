@@ -36,6 +36,17 @@
   --orbit: #ff9f5c;
   --orbit-old: #4a6fa5;
   --orbit-new: #ffb37a;
+  --qso-path: #9ad1ff;
+  --grid: #3b5f86;
+  /* QSO pin colours by band (lib/ham.ts bandColour). */
+  --band-0: #ff6b6b;
+  --band-1: #ffb020;
+  --band-2: #ffe066;
+  --band-3: #7cf2b0;
+  --band-4: #5cc8ff;
+  --band-5: #8c9eff;
+  --band-6: #e599f7;
+  --band-7: #f8f9fa;
 
   --night-brightness: 1;
   color-scheme: dark;
@@ -75,6 +86,16 @@
   --orbit: #ff0000;
   --orbit-old: #500000;
   --orbit-new: #ff0000;
+  --qso-path: #800000;
+  --grid: #4a0000;
+  --band-0: #ff0000;
+  --band-1: #e00000;
+  --band-2: #c00000;
+  --band-3: #a00000;
+  --band-4: #f00000;
+  --band-5: #d00000;
+  --band-6: #b00000;
+  --band-7: #900000;
 }
 
 @theme inline {
@@ -116,12 +137,14 @@ button {
   accent-color: var(--accent);
 }
 
-input[type='datetime-local']::-webkit-calendar-picker-indicator {
+input[type='datetime-local']::-webkit-calendar-picker-indicator,
+input[type='date']::-webkit-calendar-picker-indicator {
   filter: none;
   cursor: pointer;
 }
 
-:root.night input[type='datetime-local']::-webkit-calendar-picker-indicator {
+:root.night input[type='datetime-local']::-webkit-calendar-picker-indicator,
+:root.night input[type='date']::-webkit-calendar-picker-indicator {
   /* The native icon can't take token colours; hide it in night mode. Typing and Alt+Down still work. */
   display: none;
 }
@@ -188,8 +211,9 @@ input[type='checkbox']:checked::after {
   transform: translateY(-1px) rotate(-45deg);
 }
 
-/* Photos: red-only and dimmed in night mode (see the #night-photo filter in App). */
-:root.night .photo {
+/* Photos and audio players: red-only and dimmed in night mode (see the #night-photo filter in App). */
+:root.night .photo,
+:root.night audio {
   filter: url(#night-photo) brightness(0.7);
 }
 

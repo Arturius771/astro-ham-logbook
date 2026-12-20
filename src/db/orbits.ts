@@ -42,7 +42,10 @@ export async function saveOrbit(input: OrbitInput, planning: boolean): Promise<s
 }
 
 export async function deleteOrbit(id: string): Promise<void> {
-  await db.orbits.delete(id);
+  await db.transaction('rw', db.orbits, db.downlinks, async () => {
+    await db.orbits.delete(id);
+    await db.downlinks.filter((d) => d.orbitId === id).modify({ orbitId: null });
+  });
 }
 
 export const noradKey = (n: number) => `norad:${n}`;

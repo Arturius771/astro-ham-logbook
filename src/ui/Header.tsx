@@ -11,7 +11,7 @@ const NAV: { label: string; view?: View }[] = [
   { label: 'Objects', view: 'objects' },
   { label: 'Skill', view: 'skill' },
   { label: 'Satellites', view: 'satellites' },
-  { label: 'Radio' },
+  { label: 'Radio', view: 'radio' },
   { label: 'Settings', view: 'settings' },
 ];
 
@@ -38,7 +38,7 @@ function EyeIcon() {
 /** Shown when there is data and the last backup export is more than 30 days old (or never). */
 function BackupReminder() {
   const setView = useUi((s) => s.setView);
-  const count = useLiveQuery(() => db.observations.count(), []);
+  const count = useLiveQuery(async () => (await db.observations.count()) + (await db.contacts.count()), []);
   const [last, setLast] = useState(lastExport);
   useEffect(() => {
     const on = () => setLast(lastExport());

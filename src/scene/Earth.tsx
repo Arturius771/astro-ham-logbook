@@ -4,7 +4,9 @@ import * as THREE from 'three';
 import { Body, GeoVector } from 'astronomy-engine';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
-import { earthRotationAngle, latLonToVector, type Vec3 } from '../lib/frames';
+import { earthRotationAngle, latLonToVector, vectorToRaDec, type Vec3 } from '../lib/frames';
+import type { ThreeEvent } from '@react-three/fiber';
+import { Contacts } from './Contacts';
 import { sceneTimeMs } from '../state/clock';
 import { useUi } from '../state/ui';
 import { latLonSphere, meridian, parallel, polylinesGeometry } from './geometry';
@@ -112,6 +114,17 @@ export function Earth({ palette }: { palette: Palette }) {
   const rotating = useRef<THREE.Group>(null);
   const terminatorLine = useRef<THREE.LineLoop>(null);
   const sites = useLiveQuery(() => db.sites.toArray(), []);
+  const picking = useUi((s) => s.picking);
+  const finishPicking = useUi((s) => s.finishPicking);
+
+  /** While picking a contact's location: the clicked point in the Earth-fixed frame → lat/lon. */
+  const onEarthClick = (e: ThreeEvent<MouseEvent>) => {
+    if (!picking || !rotating.current) return;
+    e.stopPropagation();
+    const local = rotating.current.worldToLocal(e.point.clone());
+    const { ra, dec } = vectorToRaDec([local.x, local.y, local.z]);
+    finishPicking({ lat: dec, lon: ra > 180 ? ra - 360 : ra });
+  };
 
   const sphere = useMemo(() => latLonSphere(1), []);
   const rim = useMemo(() => latLonSphere(1.06, 96, 48), []);
@@ -143,7 +156,7 @@ export function Earth({ palette }: { palette: Palette }) {
   return (
     <group>
       <group ref={rotating}>
-        <mesh geometry={sphere}>
+        <mesh geometry={sphere} name="earth" onClick={onEarthClick}>
           <meshBasicMaterial map={land} />
         </mesh>
         <lineSegments geometry={coast}>
@@ -164,6 +177,7 @@ export function Earth({ palette }: { palette: Palette }) {
               </mesh>
             );
           })}
+        <Contacts palette={palette} />
       </group>
       {layers.terminator && (
         <>
