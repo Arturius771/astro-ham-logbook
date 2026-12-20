@@ -31,7 +31,9 @@ export default defineConfig({
       },
     }),
   ],
-  build: { chunkSizeWarningLimit: 2000 },
+  build: { chunkSizeWarningLimit: 2500 },
+  // satellite.js bundles an optional WebAssembly worker that uses top-level await; it needs ES workers.
+  worker: { format: 'es' },
   test: {
     include: ['tests/**/*.test.ts'],
     environment: 'node',

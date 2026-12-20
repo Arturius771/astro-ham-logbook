@@ -23,12 +23,15 @@ import {
   type SkillPoint,
 } from '../lib/reveal';
 import { usePalette } from '../scene/palette';
+import { satelliteSkillPoints, type SatSkillPoint } from '../lib/satellite';
 import { methodLabel } from './ObjectPanel';
 import { useSiteMap } from './reference';
 import { input } from './styles';
 
 /** Errors below this (arcminutes) are drawn at it, so the log scale has a floor. */
 const LOG_FLOOR = 0.01;
+/** Same for satellite |Δr|, km. */
+const SAT_LOG_FLOOR = 0.001;
 
 const CLASSES: { value: ObjectClass; label: string }[] = [
   { value: 'fixed', label: 'Fixed' },
@@ -103,6 +106,50 @@ function ErrorOverTime({ points }: { points: SkillPoint[] }) {
   );
 }
 
+/** |Δr| at epoch over time for orbit solutions with a reference (SPEC §7.3, §8.4). */
+function SatelliteChart({ points }: { points: SatSkillPoint[] }) {
+  const palette = usePalette();
+  const data = useMemo(() => {
+    const rows = points.map((p) => ({ t: Date.parse(p.epoch), dr: Math.max(SAT_LOG_FLOOR, p.dr) }));
+    const v = rows.map((r) => r.dr);
+    return { rows, domain: [Math.min(...v) / 1.5, Math.max(...v) * 1.5] as [number, number] };
+  }, [points]);
+  const axis = { stroke: palette.muted, tick: { fill: palette.muted, fontSize: 11 } };
+  return (
+    <div className="h-56 w-full" data-testid="satellite-chart">
+      <ResponsiveContainer width="100%" height="100%">
+        <ComposedChart data={data.rows} margin={{ top: 8, right: 16, bottom: 8, left: 0 }}>
+          <CartesianGrid stroke={palette.border} />
+          <XAxis
+            dataKey="t"
+            type="number"
+            scale="time"
+            domain={['dataMin', 'dataMax']}
+            tickFormatter={fmtDate}
+            {...axis}
+          />
+          <YAxis
+            type="number"
+            scale="log"
+            domain={data.domain}
+            tickFormatter={(v: number) => `${v < 1 ? v.toFixed(2) : v.toFixed(0)} km`}
+            width={64}
+            {...axis}
+          />
+          <Tooltip
+            labelFormatter={(v) => fmtDate(Number(v))}
+            formatter={(v) => `${Number(v).toFixed(3)} km`}
+            contentStyle={{ background: 'var(--panel)', border: '1px solid var(--border)' }}
+            labelStyle={{ color: 'var(--text)' }}
+            itemStyle={{ color: 'var(--text)' }}
+          />
+          <Scatter dataKey="dr" name="|Δr| at epoch" fill={palette.orbit} isAnimationActive={false} />
+        </ComposedChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
 function ByMethod({ points }: { points: SkillPoint[] }) {
   const now = new Date();
   const rows = METHODS.map((m) => {
@@ -154,6 +201,18 @@ export function SkillView() {
   );
   const filtered = (all ?? []).filter((p) => (!method || p.method === method) && (!cls || p.cls === cls));
   const cal = calibration(all ?? []);
+  const orbits = useLiveQuery(() => db.orbits.toArray(), []);
+  const tles = useLiveQuery(() => db.tles.toArray(), []);
+  const sat = useMemo(() => (orbits && tles ? satelliteSkillPoints(orbits, tles) : []), [orbits, tles]);
+  const satSection = sat.length > 0 && (
+    <Section title="Satellites">
+      <p className="text-sm text-muted">
+        |Δr| at epoch, {sat.length} {sat.length === 1 ? 'solution' : 'solutions'}. Planning-mode entries
+        excluded.
+      </p>
+      <SatelliteChart points={sat} />
+    </Section>
+  );
 
   return (
     <main className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-4">
@@ -161,10 +220,13 @@ export function SkillView() {
       {!all ? (
         <p className="text-sm text-muted">Loading…</p>
       ) : all.length === 0 ? (
-        <p className="text-sm text-muted">
-          No counted observations yet. Only observations of linked objects count, and not ones logged in
-          Planning mode or edited after the reveal.
-        </p>
+        <>
+          <p className="text-sm text-muted">
+            No counted observations yet. Only observations of linked objects count, and not ones logged in
+            Planning mode or edited after the reveal.
+          </p>
+          {satSection}
+        </>
       ) : (
         <>
           <Section title="Error over time">
@@ -214,6 +276,7 @@ export function SkillView() {
               </p>
             </Section>
           )}
+          {satSection}
         </>
       )}
     </main>

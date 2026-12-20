@@ -113,7 +113,7 @@ function draftFrom(
   };
 }
 
-function Field({
+export function Field({
   text,
   children,
   extra,

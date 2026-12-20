@@ -5,7 +5,8 @@ import { useCatalogue } from '../data/catalogue';
 import { refLabel, searchCatalogue, type RefEntry } from '../lib/reference';
 import { useUi } from '../state/ui';
 import { classLabel } from './ObjectPanel';
-import { RefResult } from './reference';
+import { parseNorad, RefResult } from './reference';
+import { noradOf } from '../db/orbits';
 
 /**
  * Header search: the user's objects, then reference entries by name and ID. In Logging mode the
@@ -19,7 +20,12 @@ export function HeaderSearch() {
   const objects = useLiveQuery(() => db.objects.orderBy('name').toArray(), []);
   const cat = useCatalogue();
   const term = q.trim().toLowerCase();
-  const hits = term ? (objects ?? []).filter((o) => o.name.toLowerCase().includes(term)).slice(0, 6) : [];
+  const norad = parseNorad(q);
+  const hits = term
+    ? (objects ?? [])
+        .filter((o) => o.name.toLowerCase().includes(term) || (norad !== null && noradOf(o.refKey) === norad))
+        .slice(0, 6)
+    : [];
   const refHits = term && cat ? searchCatalogue(cat, q, { limit: 6 }) : [];
 
   const done = () => {

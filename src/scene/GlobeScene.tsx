@@ -3,6 +3,7 @@ import { OrbitControls } from '@react-three/drei';
 import { WORLD_TO_THREE_ROTATION } from '../lib/frames';
 import { Earth } from './Earth';
 import { Sky } from './Sky';
+import { Orbits } from './Orbits';
 import { usePalette } from './palette';
 
 export function GlobeScene() {
@@ -18,6 +19,7 @@ export function GlobeScene() {
       <Sky palette={palette} />
       <group rotation={WORLD_TO_THREE_ROTATION}>
         <Earth palette={palette} />
+        <Orbits palette={palette} />
       </group>
       <OrbitControls makeDefault enablePan minDistance={1.2} maxDistance={60} />
     </Canvas>

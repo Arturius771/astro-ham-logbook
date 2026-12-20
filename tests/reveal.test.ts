@@ -92,8 +92,26 @@ describe('skill stats', () => {
 
   it('counts only linked, non-Planning, unedited observations', () => {
     const objects: SkyObject[] = [
-      { id: 'o1', name: 'A', cls: 'fixed', refKey: ref.key, notes: '', createdAt: '', updatedAt: '' },
-      { id: 'o2', name: 'B', cls: 'fixed', refKey: null, notes: '', createdAt: '', updatedAt: '' },
+      {
+        id: 'o1',
+        name: 'A',
+        cls: 'fixed',
+        refKey: ref.key,
+        notes: '',
+        status: { state: 'unknown', date: '', note: '' },
+        createdAt: '',
+        updatedAt: '',
+      },
+      {
+        id: 'o2',
+        name: 'B',
+        cls: 'fixed',
+        refKey: null,
+        notes: '',
+        status: { state: 'unknown', date: '', note: '' },
+        createdAt: '',
+        updatedAt: '',
+      },
     ];
     const list = [
       obs('a', { ra: 100.1 }),
