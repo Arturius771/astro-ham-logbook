@@ -5,12 +5,18 @@ const LAST_EXPORT_KEY = 'ahl:lastExport';
 const REMINDER_DAYS = 30;
 
 export async function allRecords(): Promise<BackupRecords> {
-  return db.transaction('r', db.sites, db.objects, db.observations, db.photos, async () => ({
-    sites: await db.sites.toArray(),
-    objects: await db.objects.toArray(),
-    observations: await db.observations.toArray(),
-    photos: await db.photos.toArray(),
-  }));
+  return db.transaction(
+    'r',
+    [db.sites, db.objects, db.observations, db.photos, db.orbits, db.tles],
+    async () => ({
+      sites: await db.sites.toArray(),
+      objects: await db.objects.toArray(),
+      observations: await db.observations.toArray(),
+      photos: await db.photos.toArray(),
+      orbits: await db.orbits.toArray(),
+      tles: await db.tles.toArray(),
+    }),
+  );
 }
 
 /** Build the backup and download it. */
@@ -47,7 +53,7 @@ export type ImportMode = 'merge' | 'replace';
 /** Import a backup. Returns the number of records written. */
 export async function importBackup(file: Blob, mode: ImportMode): Promise<number> {
   const { records } = await readBackup(file, SCHEMA_VERSION);
-  const tables = [db.sites, db.objects, db.observations, db.photos] as const;
+  const tables = [db.sites, db.objects, db.observations, db.photos, db.orbits, db.tles] as const;
   return db.transaction('rw', tables, async () => {
     if (mode === 'replace') {
       for (const t of tables) await t.clear();
@@ -55,24 +61,28 @@ export async function importBackup(file: Blob, mode: ImportMode): Promise<number
       await db.objects.bulkAdd(records.objects);
       await db.observations.bulkAdd(records.observations);
       await db.photos.bulkAdd(records.photos);
-      return (
-        records.sites.length + records.objects.length + records.observations.length + records.photos.length
-      );
+      await db.orbits.bulkAdd(records.orbits);
+      await db.tles.bulkAdd(records.tles);
+      return Object.values(records).reduce((n, list) => n + list.length, 0);
     }
     const sites = mergeById(await db.sites.toArray(), records.sites);
     const objects = mergeById(await db.objects.toArray(), records.objects);
     const observations = mergeById(await db.observations.toArray(), records.observations);
     const photos = mergeById(await db.photos.toArray(), records.photos);
+    const orbits = mergeById(await db.orbits.toArray(), records.orbits);
+    const tles = mergeById(await db.tles.toArray(), records.tles);
     await db.sites.bulkPut(sites);
     await db.objects.bulkPut(objects);
     await db.observations.bulkPut(observations);
     await db.photos.bulkPut(photos);
+    await db.orbits.bulkPut(orbits);
+    await db.tles.bulkPut(tles);
     // Keep a single default site: if the backup brought a newer default, clear the others.
     const defaults = (await db.sites.toArray()).filter((s) => s.isDefault);
     if (defaults.length > 1) {
       defaults.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
       for (const s of defaults.slice(1)) await db.sites.update(s.id, { isDefault: false });
     }
-    return sites.length + objects.length + observations.length + photos.length;
+    return sites.length + objects.length + observations.length + photos.length + orbits.length + tles.length;
   });
 }

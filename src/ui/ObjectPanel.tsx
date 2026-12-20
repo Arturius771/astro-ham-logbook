@@ -18,6 +18,7 @@ import { useCatalogue } from '../data/catalogue';
 import { estimateError, observationError } from '../lib/reveal';
 import { ConvergenceChart, linkedRef, ReferenceHeader, useSiteMap } from './reference';
 import { btn, input } from './styles';
+import { SatelliteTabs, StatusEditor } from './satellite';
 
 export const classLabel = (cls: string) => OBJECT_CLASSES.find((c) => c.value === cls)?.label ?? cls;
 
@@ -266,62 +267,8 @@ export function ObjectPanel({ objectId }: { objectId: string }) {
       : null;
   const openPhoto = (p: Photo) => setLightbox(gallery.findIndex((g) => g.id === p.id));
 
-  return (
-    <section aria-label={`Object ${obj.name}`} className="flex flex-col gap-4">
-      <header className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-lg font-semibold">{obj.name}</h2>
-          <span className="rounded border border-border px-1.5 text-xs text-muted">
-            {classLabel(obj.cls)}
-          </span>
-          <div className="ml-auto flex gap-2">
-            <button className={btn} onClick={() => setForm({ mode: 'new', objectId: obj.id })}>
-              New observation
-            </button>
-            <ConfirmButton
-              label="Delete object"
-              onConfirm={() => {
-                selectObject(null);
-                void deleteObject(obj.id);
-              }}
-            />
-            <button className={btn} onClick={() => selectObject(null)} aria-label="Close panel">
-              ✕
-            </button>
-          </div>
-        </div>
-        <ReferenceHeader obj={obj} observations={sorted} />
-        <NotesEditor key={obj.updatedAt} id={obj.id} notes={obj.notes} />
-      </header>
-
-      {obj.cls === 'fixed' && (
-        <section aria-label="Estimate" className="rounded border border-border p-2 text-sm">
-          <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">Estimate</h3>
-          {est ? (
-            <div className="flex flex-wrap gap-x-4 font-mono" data-testid="estimate">
-              <span>RA {formatRa(est.ra)}</span>
-              <span>Dec {formatDec(est.dec)}</span>
-              <span>± {formatSeparation(est.uncertainty / 60)}</span>
-              <span className="font-sans text-muted">
-                {est.count} {est.count === 1 ? 'observation' : 'observations'} used
-              </span>
-              {estErr !== null && (
-                <span data-testid="estimate-error">
-                  <span className="font-sans text-muted">Error vs reference </span>
-                  {formatSeparation(estErr)}
-                </span>
-              )}
-            </div>
-          ) : (
-            <p className="text-muted">No observations included.</p>
-          )}
-        </section>
-      )}
-
-      {obj.cls === 'fixed' && ref && sorted.length > 0 && (
-        <ConvergenceChart ref={ref} observations={sorted} />
-      )}
-
+  const observationsBody = (
+    <>
       <section aria-label="History">
         <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">History</h3>
         {sorted.length === 0 ? (
@@ -451,6 +398,71 @@ export function ObjectPanel({ objectId }: { objectId: string }) {
           </div>
         )}
       </section>
+    </>
+  );
+
+  return (
+    <section aria-label={`Object ${obj.name}`} className="flex flex-col gap-4">
+      <header className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-lg font-semibold">{obj.name}</h2>
+          <span className="rounded border border-border px-1.5 text-xs text-muted">
+            {classLabel(obj.cls)}
+          </span>
+          <div className="ml-auto flex gap-2">
+            <button className={btn} onClick={() => setForm({ mode: 'new', objectId: obj.id })}>
+              New observation
+            </button>
+            <ConfirmButton
+              label="Delete object"
+              onConfirm={() => {
+                selectObject(null);
+                void deleteObject(obj.id);
+              }}
+            />
+            <button className={btn} onClick={() => selectObject(null)} aria-label="Close panel">
+              ✕
+            </button>
+          </div>
+        </div>
+        <ReferenceHeader obj={obj} observations={sorted} />
+        {obj.cls === 'satellite' && <StatusEditor key={`status-${obj.updatedAt}`} obj={obj} />}
+        <NotesEditor key={obj.updatedAt} id={obj.id} notes={obj.notes} />
+      </header>
+
+      {obj.cls === 'fixed' && (
+        <section aria-label="Estimate" className="rounded border border-border p-2 text-sm">
+          <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">Estimate</h3>
+          {est ? (
+            <div className="flex flex-wrap gap-x-4 font-mono" data-testid="estimate">
+              <span>RA {formatRa(est.ra)}</span>
+              <span>Dec {formatDec(est.dec)}</span>
+              <span>± {formatSeparation(est.uncertainty / 60)}</span>
+              <span className="font-sans text-muted">
+                {est.count} {est.count === 1 ? 'observation' : 'observations'} used
+              </span>
+              {estErr !== null && (
+                <span data-testid="estimate-error">
+                  <span className="font-sans text-muted">Error vs reference </span>
+                  {formatSeparation(estErr)}
+                </span>
+              )}
+            </div>
+          ) : (
+            <p className="text-muted">No observations included.</p>
+          )}
+        </section>
+      )}
+
+      {obj.cls === 'fixed' && ref && sorted.length > 0 && (
+        <ConvergenceChart ref={ref} observations={sorted} />
+      )}
+
+      {obj.cls === 'satellite' ? (
+        <SatelliteTabs obj={obj} observations={observationsBody} />
+      ) : (
+        observationsBody
+      )}
 
       {lightbox !== null && gallery.length > 0 && (
         <Lightbox

@@ -1,4 +1,12 @@
-import { db, type Conditions, type Method, type ObjectClass, type Observation, type Photo } from './db';
+import {
+  db,
+  DEFAULT_STATUS,
+  type Conditions,
+  type Method,
+  type ObjectClass,
+  type Observation,
+  type Photo,
+} from './db';
 import type { Equinox } from '../lib/angles';
 
 export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -40,7 +48,16 @@ export async function createObject(
 ): Promise<string> {
   const now = new Date().toISOString();
   const id = crypto.randomUUID();
-  await db.objects.add({ id, name: name.trim(), cls, refKey, notes: '', createdAt: now, updatedAt: now });
+  await db.objects.add({
+    id,
+    name: name.trim(),
+    cls,
+    refKey,
+    notes: '',
+    status: { ...DEFAULT_STATUS },
+    createdAt: now,
+    updatedAt: now,
+  });
   return id;
 }
 
@@ -69,7 +86,9 @@ export async function updateObjectNotes(id: string, notes: string): Promise<void
 }
 
 export async function deleteObject(id: string): Promise<void> {
-  await db.transaction('rw', db.objects, db.observations, db.photos, async () => {
+  await db.transaction('rw', [db.objects, db.observations, db.photos, db.orbits, db.tles], async () => {
+    await db.orbits.where('objectId').equals(id).delete();
+    await db.tles.where('objectId').equals(id).delete();
     await db.photos.where('objectId').equals(id).delete();
     await db.observations.where('objectId').equals(id).delete();
     await db.objects.delete(id);
@@ -161,9 +180,15 @@ export async function setIncluded(id: string, includeInEstimate: boolean): Promi
 }
 
 export async function deleteObservation(id: string): Promise<void> {
-  await db.transaction('rw', db.observations, db.photos, async () => {
+  await db.transaction('rw', db.observations, db.photos, db.orbits, async () => {
     await db.photos.where('observationId').equals(id).delete();
     await db.observations.delete(id);
+    // Orbit solutions keep their own record; only the link to the deleted observation goes.
+    await db.orbits
+      .filter((o) => o.observationIds.includes(id))
+      .modify((o) => {
+        o.observationIds = o.observationIds.filter((x) => x !== id);
+      });
   });
 }
 

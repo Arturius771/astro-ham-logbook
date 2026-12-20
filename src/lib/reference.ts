@@ -104,7 +104,7 @@ export function normaliseId(s: string): string {
     .replace(/([a-z])0+(\d)/g, '$1$2');
 }
 
-/** Which reference kinds an object class can link to. Satellites link to TLEs (Milestone 4). */
+/** Which catalogue kinds an object class can link to. Satellites link to a NORAD number instead. */
 export function kindsForClass(cls: string): RefKind[] {
   if (cls === 'fixed') return ['star', 'dso'];
   if (cls === 'moving') return ['body'];

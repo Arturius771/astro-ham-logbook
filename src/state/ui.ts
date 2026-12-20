@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { ObjectClass } from '../db/db';
 
-export type View = 'globe' | 'objects' | 'skill' | 'settings' | 'about';
+export type View = 'globe' | 'objects' | 'skill' | 'satellites' | 'settings' | 'about';
 
 export const LAYERS = [
   { key: 'raDecGrid', label: 'RA/Dec grid' },
@@ -13,6 +13,9 @@ export const LAYERS = [
   { key: 'estimates', label: 'Estimates' },
   { key: 'tracks', label: 'Tracks' },
   { key: 'reference', label: 'Reference overlay' },
+  { key: 'myOrbits', label: 'My orbits' },
+  { key: 'refOrbits', label: 'Reference orbits' },
+  { key: 'archive', label: 'Archive' },
   { key: 'sites', label: 'Sites' },
 ] as const;
 
@@ -89,6 +92,14 @@ export interface NewObjectPrefill {
   ref: { key: string; label: string } | null;
 }
 
+/** The orbit solution form: closed, or new (optionally for a satellite). */
+export type OrbitFormState = { mode: 'closed' } | { mode: 'new'; objectId?: string };
+
+/** Evolution view open for a satellite. The highlighted solution is the selected orbit (or the latest). */
+export interface EvolutionState {
+  objectId: string;
+}
+
 interface UiState {
   view: View;
   selectedObjectId: string | null;
@@ -102,6 +113,16 @@ interface UiState {
   /** Observation whose Reveal card is open. */
   revealId: string | null;
   layers: Record<LayerKey, boolean>;
+  orbitForm: OrbitFormState;
+  /** Orbit solution whose result card (elements and comparison) is open. */
+  orbitRevealId: string | null;
+  selectedOrbitId: string | null;
+  evolution: EvolutionState | null;
+  setOrbitForm: (f: OrbitFormState) => void;
+  setOrbitReveal: (id: string | null) => void;
+  /** Select an orbit solution (and its satellite). */
+  selectOrbit: (objectId: string, orbitId: string | null) => void;
+  setEvolution: (e: EvolutionState | null) => void;
   setView: (view: View) => void;
   toggleNight: () => void;
   setBrightness: (b: number) => void;
@@ -133,8 +154,20 @@ export const useUi = create<UiState>((set, get) => ({
     estimates: true,
     tracks: true,
     reference: true,
+    myOrbits: true,
+    refOrbits: true,
+    archive: false,
     sites: true,
   },
+  orbitForm: { mode: 'closed' },
+  orbitRevealId: null,
+  selectedOrbitId: null,
+  evolution: null,
+  setOrbitForm: (orbitForm) => set({ orbitForm }),
+  setOrbitReveal: (orbitRevealId) => set({ orbitRevealId }),
+  selectOrbit: (objectId, orbitId) =>
+    set({ selectedObjectId: objectId, selectedObservationId: null, selectedOrbitId: orbitId }),
+  setEvolution: (evolution) => set({ evolution }),
   setView: (view) => set({ view }),
   toggleNight: () => {
     const night = !get().night;
@@ -162,7 +195,13 @@ export const useUi = create<UiState>((set, get) => ({
     set({ planning, planningNote });
   },
   toggleLayer: (key) => set({ layers: { ...get().layers, [key]: !get().layers[key] } }),
-  selectObject: (id) => set({ selectedObjectId: id, selectedObservationId: null }),
+  selectObject: (id) =>
+    set((s) => ({
+      selectedObjectId: id,
+      selectedObservationId: null,
+      selectedOrbitId: id === s.selectedObjectId ? s.selectedOrbitId : null,
+      evolution: id === s.selectedObjectId ? s.evolution : null,
+    })),
   selectObservation: (objectId, observationId) =>
     set({ selectedObjectId: objectId, selectedObservationId: observationId }),
   setForm: (form) => set({ form }),

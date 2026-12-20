@@ -1,5 +1,13 @@
 import JSZip from 'jszip';
-import type { Observation, Photo, Site, SkyObject } from '../db/db';
+import {
+  DEFAULT_STATUS,
+  type Observation,
+  type OrbitSolution,
+  type Photo,
+  type Site,
+  type SkyObject,
+  type Tle,
+} from '../db/db';
 
 /** Photo record in data.json: blobs live in photos/ and are referenced by path. */
 export type PhotoEntry = Omit<Photo, 'blob' | 'thumb'> & { file: string; thumbFile: string };
@@ -9,6 +17,8 @@ export interface BackupRecords {
   objects: SkyObject[];
   observations: Observation[];
   photos: Photo[];
+  orbits: OrbitSolution[];
+  tles: Tle[];
 }
 
 export interface DataJson {
@@ -18,6 +28,8 @@ export interface DataJson {
   objects: SkyObject[];
   observations: Observation[];
   photos: PhotoEntry[];
+  orbits: OrbitSolution[];
+  tles: Tle[];
 }
 
 const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
@@ -47,6 +59,8 @@ export async function buildBackup(
     objects: records.objects,
     observations: records.observations,
     photos: entries,
+    orbits: records.orbits,
+    tles: records.tles,
   };
   zip.file('data.json', JSON.stringify(data, null, 1));
   return zip.generateAsync({ type: 'uint8array', compression: 'STORE' });
@@ -87,13 +101,20 @@ export async function readBackup(
     records: {
       sites: parsed.sites ?? [],
       // Fields added in schema 3 get their defaults when reading older backups.
-      objects: (parsed.objects ?? []).map((o) => ({ ...o, refKey: o.refKey ?? null })),
+      // Fields added in schema 4 likewise.
+      objects: (parsed.objects ?? []).map((o) => ({
+        ...o,
+        refKey: o.refKey ?? null,
+        status: o.status ?? { ...DEFAULT_STATUS },
+      })),
       observations: (parsed.observations ?? []).map((o) => ({
         ...o,
         revealedAt: o.revealedAt ?? null,
         editedAfterReveal: o.editedAfterReveal ?? false,
       })),
       photos,
+      orbits: parsed.orbits ?? [],
+      tles: parsed.tles ?? [],
     },
   };
 }

@@ -8,6 +8,9 @@ import { GlobeView } from './ui/GlobeView';
 import { ObjectsView } from './ui/ObjectsView';
 import { SettingsView } from './ui/SettingsView';
 import { ObservationDialog } from './ui/ObservationForm';
+import { OrbitDialog } from './ui/OrbitForm';
+import { OrbitRevealCard } from './ui/satellite';
+import { SatellitesView } from './ui/SatellitesView';
 
 function isTyping(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -52,6 +55,8 @@ export function App() {
         <ObjectsView />
       ) : view === 'skill' ? (
         <SkillView />
+      ) : view === 'satellites' ? (
+        <SatellitesView />
       ) : view === 'about' ? (
         <AboutView />
       ) : (
@@ -59,6 +64,8 @@ export function App() {
       )}
       <ObservationDialog />
       <RevealCard />
+      <OrbitDialog />
+      <OrbitRevealCard />
     </div>
   );
 }

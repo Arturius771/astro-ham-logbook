@@ -10,7 +10,7 @@ const NAV: { label: string; view?: View }[] = [
   { label: 'Globe', view: 'globe' },
   { label: 'Objects', view: 'objects' },
   { label: 'Skill', view: 'skill' },
-  { label: 'Satellites' },
+  { label: 'Satellites', view: 'satellites' },
   { label: 'Radio' },
   { label: 'Settings', view: 'settings' },
 ];

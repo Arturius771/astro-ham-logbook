@@ -33,6 +33,9 @@
   --catalogue: #5d6c80;
   --dso: #4f7a6a;
   --body: #c8a868;
+  --orbit: #ff9f5c;
+  --orbit-old: #4a6fa5;
+  --orbit-new: #ffb37a;
 
   --night-brightness: 1;
   color-scheme: dark;
@@ -69,6 +72,9 @@
   --catalogue: #600000;
   --dso: #4a0000;
   --body: #b00000;
+  --orbit: #ff0000;
+  --orbit-old: #500000;
+  --orbit-new: #ff0000;
 }
 
 @theme inline {

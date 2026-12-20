@@ -29,9 +29,29 @@ export interface SkyObject {
   /** Linked reference entry (see lib/reference.ts), or null. */
   refKey: string | null;
   notes: string;
+  /** Satellite lifecycle status, set by the user (Satellite class only; others keep the default). */
+  status: SatStatus;
   createdAt: string;
   updatedAt: string;
 }
+
+export type SatState = 'active' | 'decayed' | 'lost' | 'unknown';
+
+export const SAT_STATES: { value: SatState; label: string }[] = [
+  { value: 'active', label: 'Active' },
+  { value: 'decayed', label: 'Decayed' },
+  { value: 'lost', label: 'Lost' },
+  { value: 'unknown', label: 'Unknown' },
+];
+
+export interface SatStatus {
+  state: SatState;
+  /** "YYYY-MM-DD", or "" when not given. */
+  date: string;
+  note: string;
+}
+
+export const DEFAULT_STATUS: SatStatus = { state: 'unknown', date: '', note: '' };
 
 export type Method = 'star-hop' | 'setting-circles' | 'offset' | 'transit' | 'photo' | 'other';
 
@@ -98,14 +118,68 @@ export interface Photo {
   updatedAt: string;
 }
 
+export type OrbitMethod = 'gauss' | 'laplace' | 'gibbs' | 'herrick-gibbs' | 'least-squares' | 'other';
+
+export const ORBIT_METHODS: { value: OrbitMethod; label: string }[] = [
+  { value: 'gauss', label: 'Gauss' },
+  { value: 'laplace', label: 'Laplace' },
+  { value: 'gibbs', label: 'Gibbs' },
+  { value: 'herrick-gibbs', label: 'Herrick-Gibbs' },
+  { value: 'least-squares', label: 'Least squares' },
+  { value: 'other', label: 'Other' },
+];
+
+export type OrbitFrame = 'J2000' | 'TEME';
+
+/** A state vector derived by the user, valid at its epoch (SPEC §8.2). */
+export interface OrbitSolution {
+  id: string;
+  /** Satellite-class object. */
+  objectId: string;
+  /** UTC ISO 8601, millisecond precision. */
+  epoch: string;
+  /** Frame the vector was entered in. */
+  frame: OrbitFrame;
+  /** The six numbers as entered (r km, v km/s) in `frame`. */
+  input: number[];
+  /** J2000 Earth-centred inertial, km and km/s. */
+  r: [number, number, number];
+  v: [number, number, number];
+  method: OrbitMethod;
+  /** Free text when method is "other". */
+  methodOther: string;
+  /** Observations of this satellite used to derive it. */
+  observationIds: string[];
+  notes: string;
+  loggedInPlanningMode: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** A TLE pasted by the user on a satellite's Reference tab (SPEC §8.3). Every pasted TLE is kept. */
+export interface Tle {
+  id: string;
+  objectId: string;
+  name: string;
+  line1: string;
+  line2: string;
+  norad: number;
+  /** UTC ISO 8601. */
+  epoch: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export const DB_NAME = 'astro-ham-logbook';
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export class LogbookDb extends Dexie {
   sites!: EntityTable<Site, 'id'>;
   objects!: EntityTable<SkyObject, 'id'>;
   observations!: EntityTable<Observation, 'id'>;
   photos!: EntityTable<Photo, 'id'>;
+  orbits!: EntityTable<OrbitSolution, 'id'>;
+  tles!: EntityTable<Tle, 'id'>;
 
   constructor() {
     super(DB_NAME);
@@ -133,6 +207,16 @@ export class LogbookDb extends Dexie {
           .modify((o) => {
             o.revealedAt ??= null;
             o.editedAfterReveal ??= false;
+          });
+      });
+    this.version(4)
+      .stores({ orbits: 'id, objectId, epoch', tles: 'id, objectId, epoch, norad' })
+      .upgrade(async (tx) => {
+        await tx
+          .table('objects')
+          .toCollection()
+          .modify((o) => {
+            o.status ??= { ...DEFAULT_STATUS };
           });
       });
   }

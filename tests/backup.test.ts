@@ -25,6 +25,7 @@ function records(): BackupRecords {
         cls: 'fixed',
         refKey: 'star:HIP 91262',
         notes: 'n',
+        status: { state: 'unknown', date: '', note: '' },
         createdAt: t,
         updatedAt: t,
       },
@@ -68,6 +69,37 @@ function records(): BackupRecords {
         updatedAt: t,
       },
     ],
+    orbits: [
+      {
+        id: 'r1',
+        objectId: 'o1',
+        epoch: '2026-01-01T00:00:00.123Z',
+        frame: 'TEME',
+        input: [6800, 0, 0, 0, 7.6, 0],
+        r: [6800.1, 0.2, 0.3],
+        v: [0, 7.6, 0.001],
+        method: 'other',
+        methodOther: 'mine',
+        observationIds: ['x1'],
+        notes: '',
+        loggedInPlanningMode: false,
+        createdAt: t,
+        updatedAt: t,
+      },
+    ],
+    tles: [
+      {
+        id: 't1',
+        objectId: 'o1',
+        name: 'ISS (ZARYA)',
+        line1: '1 25544U 98067A   22033.68901067  .00005617  00000+0  10727-3 0  9995',
+        line2: '2 25544  51.6448 282.6581 0006768  90.7194   6.0908 15.49740543324328',
+        norad: 25544,
+        epoch: '2022-02-02T16:32:10.521Z',
+        createdAt: t,
+        updatedAt: t,
+      },
+    ],
   };
 }
 
@@ -85,6 +117,8 @@ describe('backup', () => {
     expect(back.records.sites).toEqual(src.sites);
     expect(back.records.objects).toEqual(src.objects);
     expect(back.records.observations).toEqual(src.observations);
+    expect(back.records.orbits).toEqual(src.orbits);
+    expect(back.records.tles).toEqual(src.tles);
     const p = back.records.photos[0];
     const { blob, thumb, ...rest } = p;
     const { blob: b0, thumb: t0, ...rest0 } = src.photos[0];
@@ -112,6 +146,25 @@ describe('backup', () => {
     expect(back.records.objects[0].refKey).toBeNull();
     expect(back.records.observations[0].revealedAt).toBeNull();
     expect(back.records.observations[0].editedAfterReveal).toBe(false);
+  });
+
+  it('fills fields and tables added in schema 4 when reading a schema 3 backup', async () => {
+    const src = records();
+    const { status: _s, ...oldObj } = src.objects[0];
+    void _s;
+    const { orbits: _o, tles: _t, ...rest } = src;
+    void _o;
+    void _t;
+    const old = { ...rest, objects: [oldObj] } as unknown as BackupRecords;
+    const zip = await JSZip.loadAsync(await buildBackup({ ...old, orbits: [], tles: [] }, 3, t));
+    const data = JSON.parse(await zip.file('data.json')!.async('string'));
+    delete data.orbits;
+    delete data.tles;
+    zip.file('data.json', JSON.stringify(data));
+    const back = await readBackup(await zip.generateAsync({ type: 'uint8array' }), 4);
+    expect(back.records.objects[0].status).toEqual({ state: 'unknown', date: '', note: '' });
+    expect(back.records.orbits).toEqual([]);
+    expect(back.records.tles).toEqual([]);
   });
 
   it('merges by id, newest updatedAt wins', () => {

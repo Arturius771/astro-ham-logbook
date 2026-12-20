@@ -13,6 +13,8 @@ import {
 } from 'recharts';
 import { db, type Observation, type Site, type SkyObject } from '../db/db';
 import { linkObject, unlinkObject } from '../db/observations';
+import { noradKey, noradOf } from '../db/orbits';
+import { alpha5ToNumber } from 'satellite.js';
 import { useCatalogue } from '../data/catalogue';
 import { formatDec, formatRa } from '../lib/format';
 import {
@@ -97,11 +99,81 @@ function LinkPicker({ obj, onDone }: { obj: SkyObject; onDone: () => void }) {
   );
 }
 
+/** NORAD number typed by the user ("25544", "NORAD 25544", or Alpha-5 such as "A0001"), or null. */
+export function parseNorad(q: string): number | null {
+  const t = q.trim().replace(/^norad\s*/i, '');
+  if (!/^[A-HJ-NP-Z0-9]\d{0,4}$/i.test(t)) return null;
+  const n = alpha5ToNumber(t.toUpperCase().padStart(5, '0'));
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/** Satellites link to a NORAD catalogue number; their reference orbits are the TLEs pasted on them. */
+function NoradHeader({ obj }: { obj: SkyObject }) {
+  const [picking, setPicking] = useState(false);
+  const [q, setQ] = useState('');
+  const n = noradOf(obj.refKey);
+  const typed = parseNorad(q);
+  return (
+    <div className="flex flex-col gap-1 text-sm" data-testid="reference-header">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-muted">Reference:</span>
+        {n !== null ? (
+          <span data-testid="reference-name">NORAD {n}</span>
+        ) : (
+          <span className="text-muted">Not linked</span>
+        )}
+        {n !== null ? (
+          <button className={btn} onClick={() => void unlinkObject(obj.id)}>
+            Unlink
+          </button>
+        ) : (
+          !picking && (
+            <button className={btn} onClick={() => setPicking(true)}>
+              Link reference
+            </button>
+          )
+        )}
+      </div>
+      {picking && n === null && (
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Link reference">
+          <input
+            className={`${input} w-40`}
+            aria-label="NORAD number"
+            placeholder="25544"
+            autoFocus
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+          <button
+            className={btn}
+            disabled={typed === null}
+            onClick={() => {
+              if (typed === null) return;
+              void linkObject(obj.id, noradKey(typed));
+              setPicking(false);
+            }}
+          >
+            {typed === null ? 'Link' : `Link NORAD ${typed}`}
+          </button>
+          <button className={btn} onClick={() => setPicking(false)}>
+            Cancel
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /**
  * Reference line in the object panel header. Reference coordinates are shown only once the object
  * has at least one observation, or in Planning mode.
  */
 export function ReferenceHeader({ obj, observations }: { obj: SkyObject; observations: Observation[] }) {
+  if (obj.cls === 'satellite') return <NoradHeader obj={obj} />;
+  return <CatalogueHeader obj={obj} observations={observations} />;
+}
+
+function CatalogueHeader({ obj, observations }: { obj: SkyObject; observations: Observation[] }) {
   const cat = useCatalogue();
   const sites = useSiteMap();
   const planning = useUi((s) => s.planning);

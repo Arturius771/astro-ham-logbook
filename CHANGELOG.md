@@ -1,5 +1,16 @@
 # Changelog
 
+## M4 — Satellites
+
+- Orbit solution form: Satellite-class object, epoch to the millisecond, J2000 or TEME (converted to J2000 on save with astronomy-engine nutation and precession), six r/v fields (pasting a line of 6 numbers fills all), method (Gauss, Laplace, Gibbs, Herrick-Gibbs, least squares, other), observations used, notes. |r| below Earth's radius is rejected; e ≥ 1 or perigee below 100 km is a warning only. Saved in Planning mode → `loggedInPlanningMode`.
+- After saving: classical elements (a, e, i, RAAN, ω, ν, period, perigee/apogee altitude) and the comparison at epoch: |Δr|, |Δv|, radial/in-track/cross-track, Δa, Δe, Δi, ΔRAAN, Δω, Δperiod.
+- Reference orbits: TLEs pasted on a satellite's Reference tab (every one kept). The TLE nearest the solution epoch is propagated with satellite.js SGP4 and converted TEME → J2000; a warning above 3 days' gap, and "No reference orbit available" without one. Satellites link to a NORAD number ("25544"), from the panel or automatically from their first TLE; a TLE for another NORAD number is refused.
+- Globe: each solution's osculating two-body ellipse at epoch, labelled "valid at ⟨epoch⟩", with the reference orbit dashed. A diamond marker moves along the ellipse with Kepler motion and fades with |t − epoch| (full within one period, faint by one day). Δt-from-epoch readout for the selected solution; Snap to epoch. Layers: My orbits (latest per satellite), Reference orbits, Archive (every captured orbit). Planning mode also draws every stored TLE's orbit.
+- Satellite panel tabs: Observations, Orbits, Evolution, Reference (Downlinks and QSOs come with M5). Status (Active / Decayed / Lost / Unknown + date + note); decayed and lost satellites are drawn muted and dashed.
+- Evolution view (two or more solutions): ellipses on an old-to-new gradient with an epoch slider that highlights one; perigee, apogee, inclination and RAAN vs epoch with TLE lines; first-vs-latest summary.
+- Satellites page: status, captures, first/last capture, best |Δr|. Skill dashboard: |Δr| at epoch over time.
+- Dexie schema version 4 (tables `orbits` and `tles`; object `status`). Backups include them; older backups import with defaults.
+
 ## M3 — Reference data, reveal rules and skill dashboard
 
 - Reference data (offline, precached): HYG v4.1 stars to V 6.5 with proper motion applied to the observation date (8,920 stars), OpenNGC NGC/IC objects with Messier cross-reference (13,311 objects), and Sun, Moon and planets from astronomy-engine (topocentric from the observation's site). Built by `npm run data:build` into `public/data/` (1.2 MB). About page (Settings → About) with attributions; data licence CC BY-SA 4.0.
